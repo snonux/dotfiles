@@ -149,6 +149,88 @@ function tmpmove
     echo "Moved $src -> $dest"
 end
 
+function tmpmv
+    if test (count $argv) -ne 1; or test -z "$argv[1]"
+        echo "usage: tmpmv <newname>  (run from inside $TMPUTILS_DIR/<name>)"
+        return 1
+    end
+
+    set -l name (basename (pwd))
+    set -l src (pwd)
+    set -l dest_name $argv[1]
+    set -l dest "$TMPUTILS_DIR/$dest_name"
+
+    if test "$src" != "$TMPUTILS_DIR/$name"
+        echo "tmpmv: not inside a tmp directory ($TMPUTILS_DIR/<name>)"
+        return 1
+    end
+    if test "$dest_name" = "$name"
+        echo "tmpmv: destination equals the current name ($name)"
+        return 1
+    end
+    if test -e "$dest"
+        echo "tmpmv: destination already exists: $dest"
+        return 1
+    end
+
+    mv $src $dest
+    or return 1
+    cd $dest
+
+    # Follow the moved dir with same-named tmux sessions: rename them and
+    # push idle shells into the new path. Panes running a foreground program
+    # (vim, htop, ...) are reported instead of being disturbed.
+    set -l stale
+    for session in $name "T-$name"
+        set -l new_name "$dest_name"
+        if test "$session" = "T-$name"
+            set new_name "T-$dest_name"
+        end
+        if not tmux has-session -t =$session 2>/dev/null
+            continue
+        end
+        set -l target $session
+        if tmux rename-session -t =$session "$new_name" 2>/dev/null
+            set target $new_name
+            echo "tmpmv: renamed tmux session $session -> $new_name"
+        else
+            echo "tmpmv: could not rename tmux session $session -> $new_name (name taken?)"
+        end
+        for pane in (tmux list-panes -t =$target -F '#{pane_id} #{pane_current_command}' 2>/dev/null)
+            set -l parts (string split ' ' -- $pane)
+            set -l pane_id $parts[1]
+            set -l pane_cmd $parts[2]
+            if contains -- $pane_cmd fish bash zsh sh
+                tmux send-keys -t $pane_id "cd \"$dest\"" Enter
+            else
+                set -a stale "pane $pane_id (session $target): $pane_cmd still running in $src — cd \"$dest\" when done"
+            end
+        end
+    end
+
+    # Note panes in other sessions whose cwd is under the old dir
+    set -l own_sessions $name "T-$name" $dest_name "T-$dest_name"
+    for pane in (tmux list-panes -a -F '#{pane_id} #{session_name} #{pane_current_path}' 2>/dev/null)
+        set -l parts (string split ' ' -- $pane)
+        set -l pane_id $parts[1]
+        set -l session $parts[2]
+        set -l path (string join ' ' $parts[3..-1])
+        contains -- $session $own_sessions
+        and continue
+        if string match -q -- "$src" $path; or string match -q -- "$src/*" $path
+            set -a stale "pane $pane_id (session $session): cwd still under $src — cd \"$dest\""
+        end
+    end
+
+    echo "Moved $src -> $dest"
+    if test (count $stale) -gt 0
+        echo "tmpmv: panes that need manual attention:"
+        for line in $stale
+            echo "  $line"
+        end
+    end
+end
+
 function tmputils::__stat_mtime --argument file
     # Portable file mtime in seconds since epoch (Linux vs macOS)
     if test (uname) = Darwin
