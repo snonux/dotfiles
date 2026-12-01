@@ -136,17 +136,26 @@ end
 function tmpmove
     set -l name (basename (pwd))
     set -l src (pwd)
-    set -l dest ~/Notes/tmp/$name
+
+    # Optional argument renames the dir on its way into ~/Notes/tmp;
+    # without it the dir keeps its current name.
+    set -l dest_name $name
+    if test (count $argv) -ge 1; and test -n "$argv[1]"
+        set dest_name $argv[1]
+    end
+    set -l dest ~/Notes/tmp/$dest_name
 
     if test "$src" != "$TMPUTILS_DIR/$name"
         echo "tmpmove: not inside a tmp directory ($TMPUTILS_DIR/<name>)"
         return 1
     end
+    if test -e "$dest"
+        echo "tmpmove: destination already exists: $dest"
+        return 1
+    end
 
     mkdir -p ~/Notes/tmp
-    mv $src $dest
-    cd $dest
-    echo "Moved $src -> $dest"
+    tmputils::migrate $name $src $dest_name $dest
 end
 
 function tmpmv
@@ -173,6 +182,12 @@ function tmpmv
         return 1
     end
 
+    tmputils::migrate $name $src $dest_name $dest
+end
+
+# Shared body of tmpmv/tmpmove: move the directory into place and follow it
+# with the tmux sessions that were rooted there.
+function tmputils::migrate --argument-names name src dest_name dest
     mv $src $dest
     or return 1
     cd $dest
@@ -224,7 +239,7 @@ function tmpmv
 
     echo "Moved $src -> $dest"
     if test (count $stale) -gt 0
-        echo "tmpmv: panes that need manual attention:"
+        echo "tmpmove: panes that need manual attention:"
         for line in $stale
             echo "  $line"
         end
