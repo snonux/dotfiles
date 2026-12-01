@@ -5,27 +5,27 @@ if test (uname) = Darwin -a ! -f ~/.timesamurai_work_started
 end
 
 function worktime::add
-    echo deprecated use timesamurai work add SECONDS work
+    timesamurai work add $argv work
 end
 
 function worktime::login
-    echo deprecated use timesamurai work start work
+    timesamurai work start
 end
 
 function worktime::logout
-    echo deprecated use timesamurai work stop
+    timesamurai work stop
 end
 
 function worktime::edit
-    echo deprecated use timesamurai work edit
+    timesamurai work edit
 end
 
 function worktime::report
-    echo deprecated use timesamurai work report
+    timesamurai work report
 end
 
 function worktime::status
-    echo deprecated use timesamurai work status
+    timesamurai work status
 end
 
 function worktime::sync
