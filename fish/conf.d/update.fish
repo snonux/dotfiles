@@ -76,6 +76,17 @@ function update::tools
         echo 'Skipping claude (not installed)'
     end
 
+    # Same background path as claude and cursor-agent. grok update ignores a
+    # config sandbox profile, so no --sandbox off is needed here.
+    if command -q grok
+        echo 'Updating grok'
+        update::record_status "$status_dir/grok" grok update &
+        set -a pids $last_pid
+        set -a status_files "$status_dir/grok"
+    else
+        echo 'Skipping grok (not installed)'
+    end
+
     if test (uname) = Linux
         if command -q doas; and command -q npm
             echo "Installing/updating @openai/codex globally via npm"
