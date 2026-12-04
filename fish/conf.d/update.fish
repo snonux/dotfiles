@@ -41,12 +41,14 @@ function update::tools
             echo "Skipping $prog (no binary in $HOME/go/bin and hexai is not installed)"
             continue
         end
-        echo "Installing/updating $prog from github.com/snonux/hexai/cmd/$prog@latest"
-        update::record_status "$status_dir/$prog" go install github.com/snonux/hexai/cmd/$prog@latest &
+        echo "Installing/updating $prog from git.buetow.org/hexai/cmd/$prog@latest"
+        update::record_status "$status_dir/$prog" go install git.buetow.org/hexai/cmd/$prog@latest &
         set -a pids $last_pid
         set -a status_files "$status_dir/$prog"
     end
 
+    # These still live at github.com/snonux/<prog>; switch each to
+    # git.buetow.org/<prog> once its module path has moved (as hexai did).
     for prog in tasksamurai timesamurai gt loadbars foostore gonf
         if not test -x $HOME/go/bin/$prog
             echo "Skipping $prog (no binary in $HOME/go/bin)"
