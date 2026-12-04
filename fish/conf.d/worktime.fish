@@ -153,9 +153,13 @@ end
 
 # uprecords collect/import helpers live in the (private) worktime repo so that
 # host-specific details stay out of the public dotfiles repo. The functions
-# guard internally (collect on Darwin, import on earth).
+# guard internally (collect on Darwin, import on earth). Warn when the worktime
+# checkout exists but the helper is gone: a sync once committed its deletion
+# and the Mac -> goprecords pipeline then stopped for months without notice.
 if test -f $WORKTIME_DIR/scripts/uprecords-sync.fish
     source $WORKTIME_DIR/scripts/uprecords-sync.fish
+else if test -d $WORKTIME_DIR/.git
+    echo "worktime.fish: $WORKTIME_DIR/scripts/uprecords-sync.fish missing; uprecords sync disabled" >&2
 end
 
 function worktime::supersync
