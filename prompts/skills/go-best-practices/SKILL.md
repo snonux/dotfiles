@@ -50,6 +50,28 @@ and revision rather than repeating them for each review lens.
 * Internal code is in `./internal`
 * Version of the app is a constant in `./internal/version.go`; a `-version` flag in main.go prints it out
 
+### Module path (own projects)
+
+* The module path of the user's own projects is the vanity path
+  `git.buetow.org/NAME` (sub-directory modules: `git.buetow.org/NAME/SUBDIR`),
+  never `github.com/snonux/NAME` or `codeberg.org/snonux/NAME`. Imports,
+  Magefile `-ldflags -X` paths and `go install …@latest` lines in docs use it too.
+* Exception: dtail keeps `github.com/mimecast/dtail`.
+* git.buetow.org answers `?go-get=1` with a `go-import` page pointing at
+  `https://github.com/snonux/NAME`. Only names listed in `goModules` in
+  `~/git/conf/gonf/frontends/govanity.go` resolve. For a **new project**, run
+  `go mod init git.buetow.org/NAME`, add NAME to `goModules`, and deploy
+  (`./gonf.sh cluster frontends frontends_httpd` in `~/git/conf`) before the
+  first push or tag that others or `go install` will fetch.
+* **Moving an existing project**: list it in `goModules` and deploy, run
+  `go mod edit -module git.buetow.org/NAME`, and rewrite the old path in every
+  file except real URLs (`https://github.com/snonux/NAME`, `git@github.com:…`),
+  which still name where the repository lives. Then gofmt, `go mod tidy`,
+  build, test, minor version bump, tag and push. Update consumers (other
+  modules' go.mod files, `update::tools` in `~/git/dotfiles/fish/conf.d/update.fish`),
+  because `go install github.com/snonux/NAME/...@latest` fails once the
+  new tag is the latest.
+
 ### Dependencies and I/O
 
 * Avoid package-level variables unless absolutely necessary; prefer dependency injection
