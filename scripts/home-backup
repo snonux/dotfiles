@@ -74,6 +74,7 @@ declare -ra EXCLUDES=(
   "/.dartServer"
   "/.debug"
   "/.grok"
+  "/tmp"
 )
 
 log() {
