@@ -71,6 +71,9 @@ declare -ra EXCLUDES=(
   "/.claude/projects/*"
   "/.codex/*"
   "/.cursor/*"
+  "/.dartServer"
+  "/.debug"
+  "/.grok"
 )
 
 log() {
