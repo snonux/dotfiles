@@ -8,9 +8,13 @@ approved rows.
 
 ## Misleading desktop warning
 
-GNOME's housekeeping plugin (gsd-housekeeping) warns about **disk** space,
-not RAM. In German, "Gerätespeicher fast voll" reads like "memory", so check
-`df` before `free`. It fires when a volume has less than
+GNOME's housekeeping plugin (gsd-housekeeping) sends two different
+warnings. "Low Disk Space" ("Wenig Speicherplatz") is about **disk** and is
+covered here. "Device memory is nearly full … was forced to stop" ("Der
+Gerätespeicher ist beinahe voll") is about **RAM**: a process was OOM-killed,
+see [out-of-memory.md](out-of-memory.md). An earlier version of this file
+wrongly filed the second one under disk. The disk warning fires when a
+volume has less than
 `free-percent-notify` (5%) free *and* less than `free-size-gb-no-notify`
 (1 GB) free:
 

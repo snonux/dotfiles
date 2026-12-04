@@ -1,6 +1,6 @@
 ---
 name: clean-ram-swap-disk
-description: "Investigate and reduce Linux RAM, swap and disk usage on the laptop: trace large processes to live coding agents, remove verified stale temporary artifacts, and reclaim disk space from caches, models, logs and agent scratch. Use when explicitly asked to clean RAM, swap or disk, investigate memory pressure or low disk space (including GNOME 'device memory nearly full' warnings), or find orphaned agent processes."
+description: "Investigate and reduce Linux RAM, swap and disk usage on the laptop: trace large processes to live coding agents, remove verified stale temporary artifacts, and reclaim disk space from caches, models, logs and agent scratch. Use when explicitly asked to clean RAM, swap or disk, investigate memory pressure, OOM kills or low disk space (including GNOME 'device memory nearly full' and 'low disk space' warnings), or find orphaned agent processes."
 disable-model-invocation: true
 ---
 
@@ -13,9 +13,15 @@ removing identified disposable artifacts. Respect any narrower user scope.
 
 For low disk space, follow [references/disk-space.md](references/disk-space.md):
 measuring btrfs usage, the usual large caches on this laptop and how to clear
-each one, agent scratch under `~/tmp`, and what to leave for the user. A
-GNOME "memory nearly full" warning is about disk, not RAM; check `df` first.
-The sections below cover RAM and swap.
+each one, agent scratch under `~/tmp`, and what to leave for the user.
+
+A GNOME "Device memory is nearly full … was forced to stop" warning means the
+kernel OOM-killed a process; "Low Disk Space" is the separate disk warning.
+For the former, follow [references/out-of-memory.md](references/out-of-memory.md):
+reading the kills in the journal, finding swap that no process owns, the
+`gnome-shell` graphics-buffer leak and how to clear it without losing tmux,
+and the swap layout on this laptop. The sections below cover RAM and swap in
+general.
 
 ## Measure actual pressure
 
@@ -38,10 +44,13 @@ capacity use from active pressure. The first `vmstat` row is a since-boot
 average. Low free RAM or full swap alone does not establish thrashing. Check
 kernel and systemd-oomd journals for OOM kills when accessible.
 
-Read `/proc/meminfo` for anonymous memory, shared memory and slab. For zram,
-report both logical swap occupancy and actual physical RAM use (`zramctl`
-TOTAL or `/sys/block/zram0/mm_stat`); these are not additional disk usage.
-tmpfs contents consume RAM or swap and need not appear in a process's VmSwap.
+Read `/proc/meminfo` for anonymous memory, shared memory and slab. This
+laptop uses a disk-backed swapfile and no zram since 2026-12-04. Where zram
+is active, report both logical swap occupancy and actual physical RAM use
+(`zramctl` TOTAL or `/sys/block/zram0/mm_stat`); these are not additional
+disk usage. tmpfs contents and GPU buffers are shared memory: they consume
+RAM or swap and need not appear in a process's VmSwap, so rank cgroup
+`memory.swap.current` when the per-process totals fall short.
 
 ## Attribute processes to sessions
 
