@@ -70,6 +70,7 @@ declare -ra EXCLUDES=(
   "/.dbus/"
   "/.claude/projects/*"
   "/.codex/*"
+  "/.cursor/*"
 )
 
 log() {
