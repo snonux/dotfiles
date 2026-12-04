@@ -68,6 +68,7 @@ declare -ra EXCLUDES=(
   # --- Runtime / volatile ---
   "/.gvfs/"
   "/.dbus/"
+  "/.claude/projects/*"
 )
 
 log() {
