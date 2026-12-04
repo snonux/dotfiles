@@ -35,5 +35,6 @@
   "showcase_stats_branches": {
     "foo.zone": "content-gemtext"
   },
-  "sync_all_github_repos": true
+  "sync_all_github_repos": true,
+  "showcase_link_base": "https://git.buetow.org"
 }
