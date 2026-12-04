@@ -69,6 +69,7 @@ declare -ra EXCLUDES=(
   "/.gvfs/"
   "/.dbus/"
   "/.claude/projects/*"
+  "/.codex/*"
 )
 
 log() {
