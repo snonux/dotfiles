@@ -1,8 +1,8 @@
 package home
 
 import (
-	"github.com/snonux/dotfiles/gonf/paths"
-	. "github.com/snonux/gonf/api"
+	"git.buetow.org/dotfiles/gonf/paths"
+	. "git.buetow.org/gonf/api"
 )
 
 // HomeTasks contains tasks that manage unprivileged resources under $HOME.

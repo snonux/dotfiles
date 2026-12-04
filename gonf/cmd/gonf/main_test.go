@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/snonux/gonf/api"
-	"github.com/snonux/gonf/cli"
-	"github.com/snonux/gonf/plan"
-	"github.com/snonux/gonf/resource"
+	"git.buetow.org/gonf/api"
+	"git.buetow.org/gonf/cli"
+	"git.buetow.org/gonf/plan"
+	"git.buetow.org/gonf/resource"
 )
 
 // The child starts with the checkout root and an isolated HOME set before

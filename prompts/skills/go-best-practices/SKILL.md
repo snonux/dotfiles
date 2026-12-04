@@ -57,14 +57,12 @@ and revision rather than repeating them for each review lens.
   never `github.com/snonux/NAME` or `codeberg.org/snonux/NAME`. Imports,
   Magefile `-ldflags -X` paths and `go install …@latest` lines in docs use it too.
 * Exception: dtail keeps `github.com/mimecast/dtail`.
-* git.buetow.org answers `?go-get=1` with a `go-import` page pointing at
-  `https://github.com/snonux/NAME`. Only names listed in `goModules` in
-  `~/git/conf/gonf/frontends/govanity.go` resolve. For a **new project**, run
-  `go mod init git.buetow.org/NAME`, add NAME to `goModules`, and deploy
-  (`./gonf.sh cluster frontends frontends_httpd` in `~/git/conf`) before the
-  first push or tag that others or `go install` will fetch.
-* **Moving an existing project**: list it in `goModules` and deploy, run
-  `go mod edit -module git.buetow.org/NAME`, and rewrite the old path in every
+* git.buetow.org is dynamic (a CGI on the OpenBSD frontends, see
+  `~/git/conf/gonf/frontends/govanity.go`): for any NAME it answers
+  `?go-get=1` with a `go-import` page pointing at `https://github.com/snonux/NAME`
+  and sends browsers a 302 there. A **new project** needs no extra setup: run
+  `go mod init git.buetow.org/NAME` and push the repository to github.com/snonux/NAME.
+* **Moving an existing project**: run `go mod edit -module git.buetow.org/NAME`, and rewrite the old path in every
   file except real URLs (`https://github.com/snonux/NAME`, `git@github.com:…`),
   which still name where the repository lives. Then gofmt, `go mod tidy`,
   build, test, minor version bump, tag and push. Update consumers (other

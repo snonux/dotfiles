@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/snonux/dotfiles/gonf/home"
-	. "github.com/snonux/gonf/api"
-	"github.com/snonux/gonf/cli"
+	"git.buetow.org/dotfiles/gonf/home"
+	. "git.buetow.org/gonf/api"
+	"git.buetow.org/gonf/cli"
 )
 
 func main() {

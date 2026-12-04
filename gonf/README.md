@@ -1,6 +1,6 @@
 # gonf recipes
 
-gonf module for this repo. Pinned: `github.com/snonux/gonf v0.25.0` (`go.mod`), supporting plan schemas through 31 for the migrated DSL helpers and destination policies. Task list: [../README.md](../README.md#tasks).
+gonf module for this repo. Pinned: `git.buetow.org/gonf v0.25.0` (`go.mod`), supporting plan schemas through 31 for the migrated DSL helpers and destination policies. Task list: [../README.md](../README.md#tasks).
 
 ## Layout
 
@@ -59,7 +59,7 @@ mage deps     # go mod download
 
 `cmd/gonf/main_test.go` checks the recorded home and upload plans plus local CLI privilege preflight. Use `-list` and a dry-run for a local smoke check.
 
-Bumping gonf: `go get github.com/snonux/gonf@vX.Y.Z && go mod tidy`. If a fresh tag is not on the proxy yet: `GOPROXY=direct GOSUMDB=off go mod tidy`.
+Bumping gonf: `go get git.buetow.org/gonf@vX.Y.Z && go mod tidy`. If a fresh tag is not on the proxy yet: `GOPROXY=direct GOSUMDB=off go mod tidy`.
 
 ## Running
 
