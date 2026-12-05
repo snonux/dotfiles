@@ -243,7 +243,7 @@ case "${FAKE_CODEX:-ok}" in
             case $line in
                 *'"initialize"'*) printf '%s\n' '{"id":1,"result":{}}' ;;
                 *'rateLimits/read'*)
-                    printf '%s\n' '{"id":2,"result":{"accountId":"acct-should-be-dropped","rateLimits":{"planType":"testplan","primary":{"usedPercent":25,"resetsAt":1793300400}}}}'
+                    printf '%s\n' '{"id":2,"result":{"accountId":"acct-should-be-dropped","rateLimits":{"planType":"testplan","primary":{"usedPercent":25,"windowDurationMins":43200,"resetsAt":1793300400}}}}'
                     ;;
             esac
         done
@@ -260,8 +260,11 @@ out=$(run timeout 20 "$TARGET" --color never) \
     || fail "run failed with the fake codex app server"
 grep -Fq 'Codex usage (testplan)' <<<"$out" \
     || fail "text: missing Codex header: $out"
-grep -Fq '75% left · 25% used' <<<"$out" \
-    || fail "text: Codex remaining math wrong: $out"
+# The window length becomes the label, aligned like Claude's and Grok's.
+[[ "${out%%$'\n\n'*}" == "Codex usage (testplan)
+  30d [███████░░░]  75% left · 25% used
+      ↳ resets 2026-10-29T19:00:00Z" ]] \
+    || fail "text: Codex section wrong: ${out@Q}"
 
 out=$(run timeout 20 "$TARGET" --format json)
 jq -e '.codex.rateLimits.planType == "testplan"' \
@@ -333,10 +336,10 @@ claude_section() {
 }
 out=$(run timeout 20 "$TARGET" --color always) || fail "pg4: colour run failed"
 [[ "$(claude_section "$out")" == "${B}${C}Claude usage${Z} ${D}(max)${Z}
-  5h ${D}[${Y}███░░░░░░░${D}]${Z} ${Y} 38%${Z} left ${D}· 62% used${Z}
-     ${D}↳ resets 2026-10-29T19:00:00Z${Z}
-  7d ${D}[${G}██████░░░░${D}]${Z} ${G} 65%${Z} left ${D}· 35% used${Z}
-     ${D}↳ resets 2026-11-02T00:00:00Z${Z}" ]] \
+   5h ${D}[${Y}███░░░░░░░${D}]${Z} ${Y} 38%${Z} left ${D}· 62% used${Z}
+      ${D}↳ resets 2026-10-29T19:00:00Z${Z}
+   7d ${D}[${G}██████░░░░${D}]${Z} ${G} 65%${Z} left ${D}· 35% used${Z}
+      ${D}↳ resets 2026-11-02T00:00:00Z${Z}" ]] \
     || fail "pg4: colour text output changed: ${out@Q}"
 
 # Only a five_hour window, 85% left (green), and no subscriptionType.
@@ -347,8 +350,8 @@ printf '%s\n' '{"five_hour":{"utilization":15,"resets_at":null}}' >"$FAKE_BODY"
 out=$(run env CLAUDE_CONFIG_DIR="$PG4_CLAUDE" timeout 20 "$TARGET" --color never) \
     || fail "pg4: five-hour-only run failed"
 [[ "$(claude_section "$out")" == "Claude usage (unknown)
-  5h [████████░░]  85% left · 15% used
-     ↳ resets unknown" ]] \
+   5h [████████░░]  85% left · 15% used
+      ↳ resets unknown" ]] \
     || fail "pg4: five-hour-only output changed: ${out@Q}"
 
 # Credentials that do not parse, and a sign-in without a token.
@@ -387,8 +390,8 @@ printf '%s\n' "$CLAUDE_OK" >"$FAKE_BODY"
 export FAKE_GROK=ok
 out=$(run timeout 20 "$TARGET" --color never) || fail "grok: ok run failed"
 [[ "${out##*$'\n\n'}" == "Grok usage (Premium)
-  7d [█████████░]  99% left · 1% used
-     ↳ resets 2026-12-12T06:44:36Z
+   7d [█████████░]  99% left · 1% used
+      ↳ resets 2026-12-12T06:44:36Z
   pay-as-you-go: unlimited, \$12.34 spent" ]] \
     || fail "grok: text output wrong: ${out@Q}"
 [[ "$(tr '\n' ' ' <"$GROK_ARGV_FILE")" == 'usage --json ' ]] \
@@ -400,15 +403,15 @@ jq -e '.grok.plan == "Premium" and .grok.usedPercent == 1.32
 out=$(run timeout 20 "$TARGET" --format remaining 2>/dev/null)
 grep -Fxq 'grok 7d 99' <<<"$out" || fail "grok: remaining line wrong: $out"
 
-# A non-weekly plan keeps its period name; no payAsYouGo, no spend line.
+# A monthly plan is labelled mo; no payAsYouGo, no spend line.
 export FAKE_GROK=nopayg
 out=$(run timeout 20 "$TARGET" --color never) || fail "grok: nopayg run failed"
 [[ "${out##*$'\n\n'}" == "Grok usage (Plus)
-  monthly [█░░░░░░░░░]  19% left · 81% used
-     ↳ resets 2026-12-31T00:00:00Z" ]] \
+   mo [█░░░░░░░░░]  19% left · 81% used
+      ↳ resets 2026-12-31T00:00:00Z" ]] \
     || fail "grok: monthly output wrong: ${out@Q}"
 out=$(run timeout 20 "$TARGET" --format remaining 2>/dev/null)
-grep -Fxq 'grok monthly 19' <<<"$out" || fail "grok: monthly remaining wrong: $out"
+grep -Fxq 'grok mo 19' <<<"$out" || fail "grok: monthly remaining wrong: $out"
 
 grok_error_check() {
     # $1 = FAKE_GROK mode, $2 = expected unavailable reason.

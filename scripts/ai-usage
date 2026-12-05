@@ -329,8 +329,10 @@ _bar() {
   for ((i = 0; i < empty; i++)); do bar+='░'; done
 }
 
+# print_codex_text — the Codex plan and its primary window, labelled by the
+# window's length (30d, 5h, ...) so its bar lines up with the others.
 print_codex_text() {
-  local plan used reset_at remaining summary
+  local plan label used reset_at summary
 
   if [ -n "$codex_error" ]; then
     printf '%sCodex usage unavailable%s (%s)\n' \
@@ -343,6 +345,11 @@ print_codex_text() {
     | if $primary == null then empty else
         [
           (.rateLimits.planType // "unknown"),
+          ($primary.windowDurationMins
+            | if . == null then "--"
+              elif . % 1440 == 0 then "\(. / 1440)d"
+              elif . % 60 == 0 then "\(. / 60)h"
+              else "\(.)m" end),
           ($primary.usedPercent | if . == null then "" else floor end),
           ($primary.resetsAt
             | if . == null then "unknown" else todateiso8601 end)
@@ -355,33 +362,30 @@ print_codex_text() {
     return
   fi
 
-  IFS='|' read -r plan used reset_at <<<"$summary"
+  IFS='|' read -r plan label used reset_at <<<"$summary"
   if [ -z "$used" ]; then
     printf '%sCodex usage unavailable%s\n' "$yellow" "$reset"
     return
   fi
-  remaining=$((100 - used))
-  _bar "$remaining"
 
   printf '%s%sCodex usage%s %s(%s)%s\n' \
     "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
-  printf '  %s[%s%s%s]%s %s%3d%%%s left %s· %d%% used%s\n' \
-    "$dim" "$usage_color" "$bar" "$dim" "$reset" \
-    "$usage_color" "$remaining" "$reset" "$dim" "$used" "$reset"
-  printf '  %s↳ resets %s%s\n' "$dim" "$reset_at" "$reset"
+  _print_window "$label" "$used" "$reset_at"
 }
 
-# _print_window LABEL USED RESETS_AT — print one usage window (Claude 5h
-# or 7d, Grok 7d): the bar line for USED percent and its reset time.
+# _print_window LABEL USED RESETS_AT — print one usage window (Codex 30d,
+# Claude 5h or 7d, Grok 7d): the bar line for USED percent and its reset
+# time. The label is right-aligned in three columns, so every provider's
+# bar and reset line start at the same column whatever its window.
 _print_window() {
   local -r label=$1 used=$2 reset_at=$3
   local remaining
   remaining=$((100 - used))
   _bar "$remaining"
-  printf '  %s %s[%s%s%s]%s %s%3d%%%s left %s· %d%% used%s\n' \
+  printf '  %3s %s[%s%s%s]%s %s%3d%%%s left %s· %d%% used%s\n' \
     "$label" "$dim" "$usage_color" "$bar" "$dim" "$reset" \
     "$usage_color" "$remaining" "$reset" "$dim" "$used" "$reset"
-  printf '     %s↳ resets %s%s\n' "$dim" "$reset_at" "$reset"
+  printf '      %s↳ resets %s%s\n' "$dim" "$reset_at" "$reset"
 }
 
 print_claude_text() {
@@ -427,9 +431,15 @@ print_claude_text() {
   fi
 }
 
-# print_grok_text — the Grok plan, its one usage window (labelled by its
-# period: 7d for weekly, else the period's own name) and, when the plan
-# allows paid usage past the limit, what that has cost so far.
+# grok_window_jq — jq def turning Grok's .period into a short window label
+# that fits _print_window's three columns: 1d, 7d, mo, else "--".
+readonly grok_window_jq='def window: .period
+  | if . == "daily" then "1d" elif . == "weekly" then "7d"
+    elif . == "monthly" then "mo" else "--" end;'
+
+# print_grok_text — the Grok plan, its one usage window (labelled by
+# grok_window_jq) and, when the plan allows paid usage past the limit,
+# what that has cost so far.
 print_grok_text() {
   local plan label used reset_at payg_mode payg_cents summary
 
@@ -439,11 +449,10 @@ print_grok_text() {
     return
   fi
 
-  summary=$(jq -r '
+  summary=$(jq -r "$grok_window_jq"'
     [
       (.plan // "unknown"),
-      (.period | if . == "weekly" then "7d" elif . == null then "--"
-        else . end),
+      window,
       (.usedPercent | if . == null then "" else floor end),
       (.resetsAt // "unknown"),
       (.payAsYouGo.mode // ""),
@@ -534,7 +543,7 @@ print_remaining() {
 }
 
 # print_grok_remaining — one 'grok <window> <percent left>' line, the
-# window named as in the text output (7d for the weekly plan).
+# window labelled as in the text output (grok_window_jq).
 print_grok_remaining() {
   local line
 
@@ -542,9 +551,9 @@ print_grok_remaining() {
     printf 'ai-usage: Grok unavailable (%s)\n' "$grok_error" >&2
     return
   fi
-  line=$(jq -r '
+  line=$(jq -r "$grok_window_jq"'
     if .usedPercent == null then empty
-    else "grok \(if .period == "weekly" then "7d" else (.period // "--") end) \(100 - (.usedPercent | floor))"
+    else "grok \(window) \(100 - (.usedPercent | floor))"
     end' <<<"$grok_json" 2>/dev/null) || true
   if [ -n "$line" ]; then
     printf '%s\n' "$line"
