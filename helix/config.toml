@@ -1,4 +1,4 @@
-theme = "starlight"
+theme = "vintage"
 
 [editor]
 bufferline = "always"
@@ -78,6 +78,11 @@ C-g = { d = ":run-shell-command git diff", D = ":run-shell-command git difftool"
 C-l = { m = ":run-shell-command make", d = ":run-shell-command go-task dev", r = ":run-shell-command tmux new-window -n hx-go-task-run 'go-task run'" }
 
 [keys.normal.space]
+# Copy the selection(s) to the system clipboard. This overrides the stock
+# space+P (paste clipboard before); space+p still pastes, and C-v b pastes
+# before. Helix picks the clipboard tool on its own: wl-copy on Wayland
+# (GNOME), xclip/xsel on X11, pbcopy on macOS, OSC 52 as the last resort.
+P = "yank_to_clipboard"
 B = "file_picker_in_current_buffer_directory"
 Q = [ ":cd ~/QuickEdit",  "file_picker_in_current_directory" ]
 
@@ -86,3 +91,7 @@ Q = [ ":cd ~/QuickEdit",  "file_picker_in_current_directory" ]
 "}" = "goto_next_paragraph"
 n = ["extend_search_next", "merge_selections"]
 N = ["extend_search_prev", "merge_selections"]
+
+[keys.select.space]
+# Same as in normal mode: space+P copies the selection(s) to the clipboard.
+P = "yank_to_clipboard"
