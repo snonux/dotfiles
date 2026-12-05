@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks for scripts/ai-usage: Codex + Claude sections, formats, error paths.
+# Checks for scripts/ai-usage: Codex, Claude and Grok sections, formats,
+# error paths.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,7 +22,8 @@ fail() {
 bash -n "$TARGET" || fail "bash -n failed"
 shellcheck -S warning "$TARGET" || fail "shellcheck failed"
 
-# Fixture PATH: real coreutils minus codex, plus fake curl / fake codex.
+# Fixture PATH: real coreutils minus codex and grok, plus fake curl, codex
+# and (in the Grok section) grok.
 declare -r BIN="$TEST_ROOT/bin"
 mkdir -p "$BIN" "$BIN-args"
 for tool in bash env jq sed timeout cat; do
@@ -322,10 +324,15 @@ FAKE_STATUS=200
 FAKE_BODY="$TEST_ROOT/claude-ok.json"
 B=$'\033[1m' D=$'\033[2m' C=$'\033[36m' G=$'\033[32m' Y=$'\033[33m'
 Z=$'\033[0m'
-# Only the Claude section (after the blank line) is compared; the fake
-# codex from the Codex section above is on PATH by now.
+# claude_section OUT — the Claude section of a text run: after the Codex
+# section's blank line, before the Grok section's. The fake codex from the
+# Codex section above is on PATH by now; grok is not.
+claude_section() {
+    local s=${1#*$'\n\n'}
+    printf '%s' "${s%%$'\n\n'*}"
+}
 out=$(run timeout 20 "$TARGET" --color always) || fail "pg4: colour run failed"
-[[ "${out#*$'\n\n'}" == "${B}${C}Claude usage${Z} ${D}(max)${Z}
+[[ "$(claude_section "$out")" == "${B}${C}Claude usage${Z} ${D}(max)${Z}
   5h ${D}[${Y}███░░░░░░░${D}]${Z} ${Y} 38%${Z} left ${D}· 62% used${Z}
      ${D}↳ resets 2026-10-29T19:00:00Z${Z}
   7d ${D}[${G}██████░░░░${D}]${Z} ${G} 65%${Z} left ${D}· 35% used${Z}
@@ -339,7 +346,7 @@ printf '%s\n' '{"claudeAiOauth":{"accessToken":"t"}}' >"$PG4_CLAUDE/.credentials
 printf '%s\n' '{"five_hour":{"utilization":15,"resets_at":null}}' >"$FAKE_BODY"
 out=$(run env CLAUDE_CONFIG_DIR="$PG4_CLAUDE" timeout 20 "$TARGET" --color never) \
     || fail "pg4: five-hour-only run failed"
-[[ "${out#*$'\n\n'}" == "Claude usage (unknown)
+[[ "$(claude_section "$out")" == "Claude usage (unknown)
   5h [████████░░]  85% left · 15% used
      ↳ resets unknown" ]] \
     || fail "pg4: five-hour-only output changed: ${out@Q}"
@@ -348,12 +355,79 @@ out=$(run env CLAUDE_CONFIG_DIR="$PG4_CLAUDE" timeout 20 "$TARGET" --color never
 printf 'not json\n' >"$PG4_CLAUDE/.credentials.json"
 out=$(run env CLAUDE_CONFIG_DIR="$PG4_CLAUDE" timeout 20 "$TARGET" --color never) \
     || fail "pg4: bad-credentials run failed"
-[[ "$(tail -n 1 <<<"$out")" == 'Claude usage unavailable (could not read the Claude Code credentials)' ]] \
+[[ "$(claude_section "$out")" == 'Claude usage unavailable (could not read the Claude Code credentials)' ]] \
     || fail "pg4: bad-credentials message changed: ${out@Q}"
 printf '%s\n' '{"claudeAiOauth":{}}' >"$PG4_CLAUDE/.credentials.json"
 out=$(run env CLAUDE_CONFIG_DIR="$PG4_CLAUDE" timeout 20 "$TARGET" --color never) \
     || fail "pg4: no-token run failed"
-[[ "$(tail -n 1 <<<"$out")" == 'Claude usage unavailable (Claude Code is not signed in)' ]] \
+[[ "$(claude_section "$out")" == 'Claude usage unavailable (Claude Code is not signed in)' ]] \
     || fail "pg4: no-token message changed: ${out@Q}"
+
+# --- Grok section ----------------------------------------------------------------
+
+grep -Fq 'Grok usage unavailable (grok is not on PATH)' <<<"$out" \
+    || fail "grok: missing not-on-PATH line: $out"
+
+# Fake grok, driven by $FAKE_GROK: ok | signedout | badstatus | nopayg.
+# Records its argv so the test can check the exact subcommand.
+cat >"$BIN/grok" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >"${GROK_ARGV_FILE:?}"
+case "${FAKE_GROK:-ok}" in
+    signedout) echo 'Error: Not signed in.' >&2; exit 1 ;;
+    badstatus) printf '%s\n' '{"status":"error","plan":null}' ;;
+    nopayg) printf '%s\n' '{"status":"ok","plan":"Plus","period":"monthly","usedPercent":81.7,"resetsAt":"2026-12-31T00:00:00Z"}' ;;
+    ok) printf '%s\n' '{"status":"ok","plan":"Premium","period":"weekly","usedPercent":1.32,"resetsAt":"2026-12-12T06:44:36Z","payAsYouGo":{"mode":"unlimited","usedCents":1234},"partialFailure":null}' ;;
+esac
+EOF
+chmod +x "$BIN/grok"
+export GROK_ARGV_FILE="$TEST_ROOT/grok-argv"
+printf '%s\n' "$CLAUDE_OK" >"$FAKE_BODY"
+
+export FAKE_GROK=ok
+out=$(run timeout 20 "$TARGET" --color never) || fail "grok: ok run failed"
+[[ "${out##*$'\n\n'}" == "Grok usage (Premium)
+  7d [█████████░]  99% left · 1% used
+     ↳ resets 2026-12-12T06:44:36Z
+  pay-as-you-go: unlimited, \$12.34 spent" ]] \
+    || fail "grok: text output wrong: ${out@Q}"
+[[ "$(tr '\n' ' ' <"$GROK_ARGV_FILE")" == 'usage --json ' ]] \
+    || fail "grok: wrong subcommand: $(cat "$GROK_ARGV_FILE")"
+out=$(run timeout 20 "$TARGET" --format json) || fail "grok: json run failed"
+jq -e '.grok.plan == "Premium" and .grok.usedPercent == 1.32
+    and .claude.five_hour.utilization == 62.4' >/dev/null <<<"$out" \
+    || fail "grok: json payload wrong: $out"
+out=$(run timeout 20 "$TARGET" --format remaining 2>/dev/null)
+grep -Fxq 'grok 7d 99' <<<"$out" || fail "grok: remaining line wrong: $out"
+
+# A non-weekly plan keeps its period name; no payAsYouGo, no spend line.
+export FAKE_GROK=nopayg
+out=$(run timeout 20 "$TARGET" --color never) || fail "grok: nopayg run failed"
+[[ "${out##*$'\n\n'}" == "Grok usage (Plus)
+  monthly [█░░░░░░░░░]  19% left · 81% used
+     ↳ resets 2026-12-31T00:00:00Z" ]] \
+    || fail "grok: monthly output wrong: ${out@Q}"
+out=$(run timeout 20 "$TARGET" --format remaining 2>/dev/null)
+grep -Fxq 'grok monthly 19' <<<"$out" || fail "grok: monthly remaining wrong: $out"
+
+grok_error_check() {
+    # $1 = FAKE_GROK mode, $2 = expected unavailable reason.
+    export FAKE_GROK=$1
+    out=$(run timeout 20 "$TARGET" --color never) || fail "grok: $1 run failed"
+    [[ "$(tail -n 1 <<<"$out")" == "Grok usage unavailable ($2)" ]] \
+        || fail "grok: $1 text wrong: ${out@Q}"
+    out=$(run timeout 20 "$TARGET" --format json)
+    jq -e --arg m "$2" '.grok.error == $m' >/dev/null <<<"$out" \
+        || fail "grok: $1 json error wrong: $out"
+    out=$(run timeout 20 "$TARGET" --format remaining 2>"$TEST_ROOT/err")
+    if grep -q '^grok' <<<"$out"; then
+        fail "grok: remaining line shown for $1"
+    fi
+    grep -Fq "ai-usage: Grok unavailable ($2)" "$TEST_ROOT/err" \
+        || fail "grok: $1 remaining warning missing: $(cat "$TEST_ROOT/err")"
+}
+grok_error_check signedout 'could not read Grok usage (is grok signed in?)'
+grok_error_check badstatus 'Grok returned an unexpected usage response'
+unset FAKE_GROK
 
 printf 'ok: ai-usage checks passed\n'

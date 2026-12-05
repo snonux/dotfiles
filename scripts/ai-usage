@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# ai-usage — print AI subscription usage for Codex and Claude Code.
+# ai-usage — print AI subscription usage for Codex, Claude Code and Grok.
 #
 # Codex limits are read through the local Codex app server, so the ChatGPT
 # authentication token never leaves Codex. Claude Code limits come from the
 # Anthropic usage API (the same one Claude Code's own /usage view uses) with
 # the OAuth token Claude Code stores on sign-in; the token is read only to
-# build the request header and is never printed.
+# build the request header and is never printed. Grok limits come from
+# `grok usage --json`, so the Grok CLI does its own sign-in and this script
+# never reads ~/.grok/auth.json. The Grok CLI and the Grok Bot draw from one
+# weekly pool, so this one reading covers both.
 #
 # The default output is a coloured terminal summary. Machine-readable JSON
 # remains available, with one top-level object per provider:
@@ -15,8 +18,9 @@
 # Usage:
 #   ai-usage [--format text|json|remaining] [--color auto|always|never]
 #
-# Requires: jq; codex (signed in with ChatGPT) and/or Claude Code (signed in
-# with a Claude subscription). The Claude section also needs curl.
+# Requires: jq; codex (signed in with ChatGPT), Claude Code (signed in
+# with a Claude subscription) and/or grok (signed in). The Claude section
+# also needs curl. A missing provider is reported, not fatal.
 
 set -euo pipefail
 
@@ -244,6 +248,39 @@ else
   _claude_fetch || true
 fi
 
+# ---------- Grok ----------
+
+grok_json=
+grok_error=
+
+# _grok_fetch — run `grok usage --json` and keep its answer in the global
+# grok_json, or set grok_error and return 1. The CLI exits nonzero when it
+# is not signed in, and answers {"status": "..."} with a status other than
+# "ok" when it cannot read the plan (it needs Grok's background service).
+_grok_fetch() {
+  local body
+
+  body=$(timeout 30s grok usage --json 2>/dev/null) \
+    || { grok_error='could not read Grok usage (is grok signed in?)'; return 1; }
+  if grok_json=$(jq -e '
+      select(type == "object" and .status == "ok" and has("usedPercent"))
+    ' <<<"$body" 2>/dev/null); then
+    return 0
+  fi
+  grok_json=
+  grok_error='Grok returned an unexpected usage response'
+  return 1
+}
+
+if ! command -v grok >/dev/null 2>&1; then
+  grok_error='grok is not on PATH'
+else
+  # Read-only; every failing step sets grok_error, which the output
+  # reports, so set -e being off here hides nothing.
+  # shellcheck disable=SC2310
+  _grok_fetch || true
+fi
+
 # ---------- output ----------
 
 colorize=no
@@ -334,9 +371,9 @@ print_codex_text() {
   printf '  %s↳ resets %s%s\n' "$dim" "$reset_at" "$reset"
 }
 
-# _print_claude_window LABEL USED RESETS_AT — print one Claude window (5h
-# or 7d): the bar line for USED percent and its reset time.
-_print_claude_window() {
+# _print_window LABEL USED RESETS_AT — print one usage window (Claude 5h
+# or 7d, Grok 7d): the bar line for USED percent and its reset time.
+_print_window() {
   local -r label=$1 used=$2 reset_at=$3
   local remaining
   remaining=$((100 - used))
@@ -378,11 +415,11 @@ print_claude_text() {
     "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
 
   if [ -n "$used5" ]; then
-    _print_claude_window 5h "$used5" "$reset5"
+    _print_window 5h "$used5" "$reset5"
   fi
 
   if [ -n "$used7" ]; then
-    _print_claude_window 7d "$used7" "$reset7"
+    _print_window 7d "$used7" "$reset7"
   fi
 
   if [ -z "$used5" ] && [ -z "$used7" ]; then
@@ -390,14 +427,54 @@ print_claude_text() {
   fi
 }
 
+# print_grok_text — the Grok plan, its one usage window (labelled by its
+# period: 7d for weekly, else the period's own name) and, when the plan
+# allows paid usage past the limit, what that has cost so far.
+print_grok_text() {
+  local plan label used reset_at payg_mode payg_cents summary
+
+  if [ -n "$grok_error" ]; then
+    printf '%sGrok usage unavailable%s (%s)\n' \
+      "$yellow" "$reset" "$grok_error"
+    return
+  fi
+
+  summary=$(jq -r '
+    [
+      (.plan // "unknown"),
+      (.period | if . == "weekly" then "7d" elif . == null then "--"
+        else . end),
+      (.usedPercent | if . == null then "" else floor end),
+      (.resetsAt // "unknown"),
+      (.payAsYouGo.mode // ""),
+      (.payAsYouGo.usedCents // 0 | floor)
+    ] | join("|")
+  ' <<<"$grok_json") || summary=
+  IFS='|' read -r plan label used reset_at payg_mode payg_cents <<<"$summary"
+
+  printf '%s%sGrok usage%s %s(%s)%s\n' \
+    "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
+  if [ -n "$used" ]; then
+    _print_window "$label" "$used" "$reset_at"
+  else
+    printf '  %sno subscription usage data%s\n' "$dim" "$reset"
+  fi
+  if [ -n "$payg_mode" ]; then
+    printf '  %spay-as-you-go: %s, $%d.%02d spent%s\n' "$dim" "$payg_mode" \
+      "$((payg_cents / 100))" "$((payg_cents % 100))" "$reset"
+  fi
+}
+
 print_text() {
   print_codex_text
   printf '\n'
   print_claude_text
+  printf '\n'
+  print_grok_text
 }
 
 print_json() {
-  local codex_arg claude_arg
+  local codex_arg claude_arg grok_arg
 
   if [ -n "$codex_json" ]; then
     codex_arg=$codex_json
@@ -411,8 +488,15 @@ print_json() {
     claude_arg=$(jq -cn --arg error "$claude_error" '{error: $error}')
   fi
 
+  if [ -n "$grok_json" ]; then
+    grok_arg=$grok_json
+  else
+    grok_arg=$(jq -cn --arg error "$grok_error" '{error: $error}')
+  fi
+
   jq -n --argjson codex "$codex_arg" --argjson claude "$claude_arg" \
-    '{codex: $codex, claude: $claude}'
+    --argjson grok "$grok_arg" \
+    '{codex: $codex, claude: $claude, grok: $grok}'
 }
 
 print_remaining() {
@@ -444,6 +528,28 @@ print_remaining() {
     if [ -n "$used" ]; then
       printf 'claude 7d %d\n' "$((100 - used))"
     fi
+  fi
+
+  print_grok_remaining
+}
+
+# print_grok_remaining — one 'grok <window> <percent left>' line, the
+# window named as in the text output (7d for the weekly plan).
+print_grok_remaining() {
+  local line
+
+  if [ -n "$grok_error" ]; then
+    printf 'ai-usage: Grok unavailable (%s)\n' "$grok_error" >&2
+    return
+  fi
+  line=$(jq -r '
+    if .usedPercent == null then empty
+    else "grok \(if .period == "weekly" then "7d" else (.period // "--") end) \(100 - (.usedPercent | floor))"
+    end' <<<"$grok_json" 2>/dev/null) || true
+  if [ -n "$line" ]; then
+    printf '%s\n' "$line"
+  else
+    printf 'ai-usage: Grok usage data unavailable\n' >&2
   fi
 }
 
