@@ -65,6 +65,12 @@ If the check fails, launch nothing and let a running worker finish. If no
 worker is running and memory is still below the floor, work one task at a
 time in the orchestrator's own context.
 
+- Budget for peaks, not the current reading: an idle worker can start a
+  multi-GiB test a minute later. Have workers run heavy commands under a
+  memory cap (Linux: `systemd-run --user --scope -p MemoryMax=<cap>
+  -p MemorySwapMax=0`), and launch another only while `MemAvailable` minus
+  the caps that running workers may still use stays above the floor. There is
+  no fixed worker count: memory, load and the conflict rules decide.
 - Launch one or two workers, wait 30 to 60 seconds for them to load their
   context and start builds, then measure again.
 - Cap build-heavy workers (large compiles, `-race` suites, emulators,
