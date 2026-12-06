@@ -42,10 +42,15 @@ func (HomeTasks) OptsSyncthing() TaskOptions {
 // "syncthing cli", so the daemon keeps owning config.xml. Each step is
 // guarded by a read of the live config, so an apply on an already paired host
 // (earth) changes nothing. The f3s device is added with the "dynamic"
-// address only: earth's direct NodePort path (wg2, 10.99.0.2) is a manual
-// per-host addition, other hosts reach the hub through discovery and relays.
+// address first; syncthingHubAddresses then adds the direct NodePort path.
 // The hub has to accept the new device and share both folders with it once
 // (conf/f3s/syncthing/README.md).
+//
+// Besides "dynamic" the hub device lists its direct path: the Local NodePort
+// syncthing-lan (TCP 32200) on the three k3s nodes, reached over the wg2
+// access VPN. The router PF, the r-node guards and NetworkPolicy
+// syncthing-web admit exactly the laptops' wg2 addresses (earth 10.99.0.2,
+// zen 10.99.0.4); whichever node hosts the pod answers.
 //
 // ~/Syncthing/<dir> and the Notes vault directory are created before the
 // folders are added, so the home links (~/Notes, ~/Documents) never dangle.
@@ -57,10 +62,22 @@ func (HomeTasks) Syncthing() {
 		"--device-id", f3sSyncthingID, "--name", f3sSyncthingName),
 		Unless("sh", List("-c", `syncthing cli config devices list | grep -qx "$1"`, "sh", f3sSyncthingID)),
 		WithName("syncthing-device-f3s"), DependsOn(ready))
+	// "addresses list" prints indexes, not values: read the device's JSON.
+	for _, addr := range syncthingHubAddresses {
+		Command("syncthing", List("cli", "config", "devices", f3sSyncthingID, "addresses", "add", addr),
+			Unless("sh", List("-c", `syncthing cli config devices "$1" dump-json | grep -qF "\"$2\""`, "sh", f3sSyncthingID, addr)),
+			WithName("syncthing-hub-address-"+addr), DependsOn(device))
+	}
 	for _, f := range syncthingFolders {
 		syncthingFolderShare(f, device)
 	}
 }
+
+// syncthingHubAddresses is the hub's direct path over wg2: the Local NodePort
+// syncthing-lan on r0, r1 and r2 (conf f3s/syncthing).
+var syncthingHubAddresses = List(
+	"tcp://10.20.0.120:32200", "tcp://10.20.0.121:32200", "tcp://10.20.0.122:32200",
+)
 
 // syncthingReady waits up to a minute for the daemon's REST API, which a
 // freshly started syncthing@paul opens a few seconds after systemd reports
