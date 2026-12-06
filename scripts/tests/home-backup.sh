@@ -44,6 +44,7 @@ want_argv() {
     [[ "$dry" == yes ]] && printf '%s\n' --dry-run
     printf '%s\n' -e ssh '--filter=P **/f3s-package-signing/***' \
         --exclude=f3s-package-signing/ --exclude=/git/ --exclude=/syncthing/ \
+        --exclude=/Syncthing/ \
         --exclude=/Pictures/ --exclude=/Music/ --exclude=/.gradle/ \
         --exclude=/.thunderbird/ --exclude=/.cache/ \
         --exclude=/.local/share/Trash/ --exclude=/.local/share/baloo/ \

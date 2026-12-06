@@ -56,6 +56,10 @@ declare -ra EXCLUDES=(
   # --- Explicitly excluded by request ---
   "/git/"
   "/syncthing/"
+  # Syncthing data is replicated through the f3s hub, not backed up here.
+  # On earth ~/Syncthing is a link to ~/syncthing (still copied as a link);
+  # on zen it is the real directory. A trailing slash matches directories only.
+  "/Syncthing/"
   "/Pictures/"
   "/Music/"
   "/.gradle/"
