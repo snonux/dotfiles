@@ -12,6 +12,10 @@ func (HomeTasks) DescBash() string { return "Installs bash configuration symlink
 
 func (HomeTasks) DescCalendar() string { return "Installs ~/.calendar from private repo" }
 
+func (HomeTasks) DescF3sctl() string {
+	return "Installs the f3sctl CLI, its config and the Shelly CA (earth, zen)"
+}
+
 func (HomeTasks) DescFish() string { return "Installs fish conf.d symlink and plugin functions" }
 
 func (HomeTasks) DescFishCompletions() string { return "Installs fish completions" }

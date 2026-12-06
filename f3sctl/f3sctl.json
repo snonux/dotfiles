@@ -1,0 +1,10 @@
+{
+  "api_url": "https://f3s.buetow.org/cgi-bin/f3sctl/",
+  "api_key_file": "~/.f3sctl-apikey",
+  "inventory": {
+    "shelly_ip": "10.30.0.28",
+    "shelly_ac_ip": "10.30.0.29"
+  },
+  "shelly_https": true,
+  "shelly_http_fallback": false
+}

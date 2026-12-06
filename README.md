@@ -59,6 +59,7 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 | `home_agents` | links `commands/`, `skills/` of `~/Notes/Prompts` into `~/.cursor`, `~/.claude`, `~/.agents`, `~/.opencode`, `~/.amp`, `~/.pi` (if present); `~/.codex/prompts` | all; skipped if `~/Notes/Prompts` missing on controller |
 | `home_bash` | symlinks `~/.bash_profile`, `~/.bashrc` | all |
 | `home_calendar` | syncs `~/.calendar` from `~/git/conf_private/dotfiles/calendar` | all; skipped if that checkout is missing on controller |
+| `home_f3sctl` | `go install`s f3sctl (pinned release) into `~/go/bin`, installs `~/.config/f3sctl.json` and the Shelly CA; keeps `~/.f3sctl-apikey` (per-host API key, issued on pi0/pi1) and `~/.shelly_plug` at 0600 when present (never in git) | Linux, hostname earth or zen |
 | `home_fish` | symlinks `~/.config/fish/conf.d`, syncs `~/.config/fish/functions` (fzf.fish plugin) | all |
 | `home_fish_completions` | syncs `~/.config/fish/completions` | all |
 | `home_foostore` | `~/.config/foostore.json` (KeePass db in `~/Documents/Keepass`, synced by `home_syncthing`); keeps `~/.master.pass` at 0600 when present (copy it by hand, never in git) | Linux, hostname earth or zen |
