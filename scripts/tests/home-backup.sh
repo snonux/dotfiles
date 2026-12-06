@@ -52,12 +52,19 @@ want_argv() {
         --exclude=/.cargo/ --exclude=/.bun/ --exclude=/.android/ \
         --exclude=node_modules/ --exclude=.cache/ '--exclude=*.tmp' \
         '--exclude=/.var/app/*/cache/' --exclude=/.gvfs/ --exclude=/.dbus/ \
+        '--exclude=/.claude/projects/*' '--exclude=/.codex/*' \
+        '--exclude=/.cursor/*' --exclude=/.dartServer --exclude=/.debug \
+        --exclude=/.grok --exclude=/tmp \
         "$TEST_ROOT/home/" "$dest"
 }
 
 unset BACKUP_DEST
-inv_dest=$(bash -c 'source "$1"; printf %s "${F3S_SSH_USER}@${F3S_HOME_BACKUP_HOST}:/data/enc/earth-backup"' \
-    bash "$SCRIPT_DIR/../lib/f3s-hosts.sh") || fail "cannot read inventory"
+# The default directory is per host: <short host name>-backup.
+host=$(uname -n | cut -d. -f1)
+inv_dest=$(bash -c 'source "$1"; printf %s "${F3S_SSH_USER}@${F3S_HOME_BACKUP_HOST}:/data/enc/$2-backup"' \
+    bash "$SCRIPT_DIR/../lib/f3s-hosts.sh" "$host") || fail "cannot read inventory"
+[[ "$host" != earth ]] || [[ "$inv_dest" == *:/data/enc/earth-backup ]] \
+    || fail "earth's default moved: $inv_dest"
 
 # Default destination from the inventory, live mode.
 run_backup

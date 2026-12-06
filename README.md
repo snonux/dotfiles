@@ -102,7 +102,7 @@ Installed by `home_scripts`. Quick hacks mostly.
 | `brokenlinkfinder` | crawls a site for broken links (Ruby) |
 | `ai-usage` | prints subscription usage (Codex, Claude Code and Grok); JSON and per-window remaining percentages are available for a shell prompt/status bar |
 | `gvim` | opens helix in a new ghostty window (qutebrowser editor hook) |
-| `home-backup` | rsyncs `$HOME` to a remote host, with excludes; manual (timer removed by `home_systemd_user`) |
+| `home-backup` | rsyncs `$HOME` with excludes into the host's own encrypted f2 dataset, `/data/enc/<short hostname>-backup` (`earth-backup`, `zen-backup`); a new host needs `doas zfs create -o compression=zstd zdata/enc/<host>-backup` plus `chown paul:paul` and `chmod 700` on f2 first; manual (timer removed by `home_systemd_user`) |
 | `hx.prompt` | reads a prompt in a tmux split with helix |
 | `hx.aichat-prompt`, `hx.chatgpt-prompt`, `hx.hexai-prompt`, `hx.nvim-copilot-prompt` | pipe an `hx.prompt` prompt to aichat, chatgpt, hexai or nvim Copilot |
 | `hx.goformatter` | `goimports \| gofumpt` |
