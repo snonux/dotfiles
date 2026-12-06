@@ -61,6 +61,7 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 | `home_calendar` | syncs `~/.calendar` from `~/git/conf_private/dotfiles/calendar` | all; skipped if that checkout is missing on controller |
 | `home_fish` | symlinks `~/.config/fish/conf.d`, syncs `~/.config/fish/functions` (fzf.fish plugin) | all |
 | `home_fish_completions` | syncs `~/.config/fish/completions` | all |
+| `home_foostore` | `~/.config/foostore.json` (KeePass db in `~/Documents/Keepass`, synced by `home_syncthing`); keeps `~/.master.pass` at 0600 when present (copy it by hand, never in git) | Linux, hostname earth or zen |
 | `home_ghostty` | syncs `~/.config/ghostty` | all |
 | `home_gitconfig` | global git config (user, delta, difftastic, `hx` editor) | all but macOS |
 | `home_goprecords_upload` | hourly user timer uploading uptimed stats to goprecords; apply conf's `system_uptimed` first; earth also imports mega-m3-pro | Linux, hostname earth or zen |
@@ -68,7 +69,8 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 | `home_helix` | syncs `~/.config/helix` | all |
 | `home_hexai` | syncs `~/.config/hexai` | Linux |
 | `home_lazygit` | syncs `~/.config/lazygit` | all |
-| `home_notes` | ensures `~/Notes` exists (creates only when missing) | all |
+| `home_notes` | ensures `~/Notes` exists (creates only when missing; on earth/zen `home_syncthing` links it into the vault) | all |
+| `home_syncthing` | pairs Syncthing with the f3s hub and shares Notes + Documents (`~/Notes`, `~/Documents` link into `~/Syncthing`); apply conf's `system_syncthing` first, then accept the device on the hub | Linux, hostname earth or zen |
 | `home_opencode` | syncs `~/.config/opencode` | all |
 | `home_pipewire` | installs `~/.config/pipewire/pipewire.conf` (0600) | Linux, hostname earth |
 | `home_prompts` | alias of `home_agents` | all |

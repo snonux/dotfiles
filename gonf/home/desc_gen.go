@@ -16,6 +16,10 @@ func (HomeTasks) DescFish() string { return "Installs fish conf.d symlink and pl
 
 func (HomeTasks) DescFishCompletions() string { return "Installs fish completions" }
 
+func (HomeTasks) DescFoostore() string {
+	return "Installs ~/.config/foostore.json for the KeePass backend (earth, zen)"
+}
+
 func (HomeTasks) DescGhostty() string { return "Installs ~/.config/ghostty" }
 
 func (HomeTasks) DescGitconfig() string { return "Sets global git config (not on macOS)" }
@@ -51,6 +55,10 @@ func (HomeTasks) DescSignature() string { return "Installs ~/.signature" }
 func (HomeTasks) DescSsh() string { return "Installs ~/.ssh/config" }
 
 func (HomeTasks) DescSway() string { return "Installs sway and waybar config (Linux)" }
+
+func (HomeTasks) DescSyncthing() string {
+	return "Pairs the user's Syncthing with the f3s hub and shares Notes and Documents (earth, zen)"
+}
 
 func (HomeTasks) DescSystemdUser() string { return "Installs and enables systemd user units" }
 
