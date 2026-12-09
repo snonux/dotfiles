@@ -15,8 +15,17 @@
 #
 #   ai-usage --format json | jq -r '.claude.five_hour.utilization'
 #
+# --format remaining prints one 'label percent-left' line per window;
+# --format tmux turns those into one tmux status segment. Fetching takes
+# seconds and hits three services, so a status bar should pass --max-age:
+# the output is then cached per format under ~/.cache/ai-usage and only
+# refreshed once it is older than that many seconds, e.g. in tmux.conf:
+#
+#   set -g status-right '#(~/scripts/ai-usage --format tmux --max-age 300)'
+#
 # Usage:
-#   ai-usage [--format text|json|remaining] [--color auto|always|never]
+#   ai-usage [--format text|json|remaining|tmux] [--color auto|always|never]
+#            [--max-age SECONDS]
 #
 # Requires: jq; codex (signed in with ChatGPT), Claude Code (signed in
 # with a Claude subscription) and/or grok (signed in). The Claude section
@@ -26,6 +35,7 @@ set -euo pipefail
 
 format=text
 color=auto
+max_age=0
 
 usage() {
   sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
@@ -60,6 +70,15 @@ while (($#)); do
       color=${1#*=}
       shift
       ;;
+    --max-age)
+      (($# >= 2)) || die '--max-age needs an argument'
+      max_age=$2
+      shift 2
+      ;;
+    --max-age=*)
+      max_age=${1#*=}
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -71,9 +90,12 @@ while (($#)); do
 done
 
 case "$format" in
-  json|text|remaining) ;;
-  *) die "unknown format: $format (use json, text, or remaining)" ;;
+  json|text|remaining|tmux) ;;
+  *) die "unknown format: $format (use json, text, remaining, or tmux)" ;;
 esac
+
+[[ "$max_age" =~ ^[0-9]+$ ]] \
+  || die "--max-age needs a whole number of seconds, not: $max_age"
 
 case "$color" in
   auto|always|never) ;;
@@ -81,6 +103,46 @@ case "$color" in
 esac
 
 command -v jq >/dev/null || die 'jq is not on PATH'
+
+# ---------- cache (--max-age) ----------
+
+# cached_run — serve this format from its cache file while that is younger
+# than max_age seconds; otherwise refresh it by running this script again
+# without --max-age. It runs before any provider is contacted, so a fresh
+# cache costs no Codex, Claude or Grok request. A flock keeps concurrent
+# callers (several tmux clients or servers redrawing at once) from fetching
+# in parallel: the loser prints the cache it has. A failed or empty refresh
+# keeps the old output and touches it, so a provider outage shows the last
+# known values and is retried after max_age instead of on every redraw.
+cached_run() {
+  local -r dir=${XDG_CACHE_HOME:-$HOME/.cache}/ai-usage
+  local -r cache=$dir/$format
+  local tmp lock
+
+  mkdir -p "$dir"
+  if [ -s "$cache" ] \
+    && (($(date +%s) - $(stat -c %Y "$cache") < max_age)); then
+    cat "$cache"
+    return 0
+  fi
+  exec {lock}>"$cache.lock"
+  if flock -n "$lock"; then
+    tmp=$(mktemp "$cache.XXXXXX")
+    if "${BASH_SOURCE[0]}" --format "$format" --color "$color" \
+        >"$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+      mv -f "$tmp" "$cache"
+    else
+      rm -f "$tmp"
+      [ ! -e "$cache" ] || touch "$cache"
+    fi
+  fi
+  [ ! -e "$cache" ] || cat "$cache"
+}
+
+if ((max_age > 0)); then
+  cached_run
+  exit 0
+fi
 
 # ---------- Codex ----------
 
@@ -309,6 +371,20 @@ fi
 bar=
 usage_color=
 
+usage_level=
+
+# _usage_level N — set $usage_level to green, yellow or red for N percent
+# remaining; the text bars and the tmux segment share these thresholds.
+_usage_level() {
+  if (($1 >= 50)); then
+    usage_level=green
+  elif (($1 >= 20)); then
+    usage_level=yellow
+  else
+    usage_level=red
+  fi
+}
+
 # _bar N — fill $bar (10 blocks) and $usage_color for N percent remaining.
 _bar() {
   local -i remaining=$1 filled empty i
@@ -316,13 +392,12 @@ _bar() {
   filled=$((remaining / 10))
   empty=$((10 - filled))
 
-  if ((remaining >= 50)); then
-    usage_color=$green
-  elif ((remaining >= 20)); then
-    usage_color=$yellow
-  else
-    usage_color=$red
-  fi
+  _usage_level "$remaining"
+  case $usage_level in
+    green) usage_color=$green ;;
+    yellow) usage_color=$yellow ;;
+    *) usage_color=$red ;;
+  esac
 
   bar=
   for ((i = 0; i < filled; i++)); do bar+='█'; done
@@ -562,7 +637,40 @@ print_grok_remaining() {
   fi
 }
 
+# print_tmux — the print_remaining lines as one tmux status segment:
+# 'AI cx 75 · cl5h 38 · cl7d 65 · gk7d 99', labels light grey and each
+# percent left in its _usage_level colour, all on a black background of its
+# own: green and yellow are unreadable on a coloured status bar. No '%'
+# sign, since tmux would run the segment through strftime. Prints nothing when no provider answered, so
+# --max-age never caches an empty segment over a good one; tmux drops
+# stderr, but the warnings are silenced here anyway.
+print_tmux() {
+  local name window left label segment=
+
+  while read -r name window left; do
+    if [ -z "$left" ]; then
+      left=$window
+      window=
+    fi
+    case $name in
+      codex) label=cx ;;
+      claude) label=cl ;;
+      grok) label=gk ;;
+      *) label=$name ;;
+    esac
+    _usage_level "$left"
+    segment+="${segment:+ · }$label$window #[fg=$usage_level]$left#[fg=colour250]"
+  done < <(print_remaining 2>/dev/null)
+
+  if [ -n "$segment" ]; then
+    printf '#[bg=black,fg=colour250] AI %s #[default]\n' "$segment"
+  fi
+}
+
 case "$format" in
+  tmux)
+    print_tmux
+    ;;
   json)
     print_json
     ;;

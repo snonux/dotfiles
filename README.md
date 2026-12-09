@@ -100,7 +100,7 @@ Installed by `home_scripts`. Quick hacks mostly.
 | `ai` | editor AI prompt: `hx.hexai-prompt`, or `hx.nvim-copilot-prompt` on macOS |
 | `audit-due` | lists git repos due for a code audit (churn since last `audit/<date>` tag) |
 | `brokenlinkfinder` | crawls a site for broken links (Ruby) |
-| `ai-usage` | prints subscription usage (Codex, Claude Code and Grok); JSON and per-window remaining percentages are available for a shell prompt/status bar |
+| `ai-usage` | prints subscription usage (Codex, Claude Code and Grok); JSON, per-window remaining percentages and a tmux status segment (`--format tmux`), cached with `--max-age` (the tmux status bar refreshes it every 5 minutes) |
 | `gvim` | opens helix in a new ghostty window (qutebrowser editor hook) |
 | `home-backup` | rsyncs `$HOME` with excludes into the host's own encrypted f2 dataset, `/data/enc/<short hostname>-backup` (`earth-backup`, `zen-backup`); a new host needs `doas zfs create -o compression=zstd zdata/enc/<host>-backup` plus `chown paul:paul` and `chmod 700` on f2 first; manual (timer removed by `home_systemd_user`) |
 | `hx.prompt` | reads a prompt in a tmux split with helix |

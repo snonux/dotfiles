@@ -433,4 +433,57 @@ grok_error_check signedout 'could not read Grok usage (is grok signed in?)'
 grok_error_check badstatus 'Grok returned an unexpected usage response'
 unset FAKE_GROK
 
+# --- tmux format and the --max-age cache -------------------------------------
+
+# Happy path: Codex, both Claude windows and Grok; colours by level.
+out=$(run timeout 20 "$TARGET" --format tmux 2>"$TEST_ROOT/err") \
+    || fail "tmux: run failed"
+[[ "$out" == '#[bg=black,fg=colour250] AI cx #[fg=green]75#[fg=colour250] · cl5h #[fg=yellow]38#[fg=colour250] · cl7d #[fg=green]65#[fg=colour250] · gk7d #[fg=green]99#[fg=colour250] #[default]' ]] \
+    || fail "tmux: segment wrong: ${out@Q}"
+[ ! -s "$TEST_ROOT/err" ] || fail "tmux: stderr not silenced: $(cat "$TEST_ROOT/err")"
+
+# The cache needs a few more coreutils in the fixture PATH.
+for tool in mkdir date stat flock mktemp mv rm touch; do
+    ln -s "$(command -v "$tool")" "$BIN/$tool" \
+        || fail "cannot symlink $tool into the fixture PATH"
+done
+export XDG_CACHE_HOME="$TEST_ROOT/cache"
+declare -r CACHE="$XDG_CACHE_HOME/ai-usage/tmux"
+
+cached=$(run timeout 20 "$TARGET" --format tmux --max-age 300) \
+    || fail "max-age: first run failed"
+[[ "$cached" == "$out" ]] || fail "max-age: first run output wrong: ${cached@Q}"
+[[ "$(cat "$CACHE")" == "$out" ]] || fail "max-age: cache not written"
+
+# A fresh cache is served without contacting any provider.
+export FAKE_CURL_EXIT=7 FAKE_GROK=signedout FAKE_CODEX=die
+cached=$(run timeout 20 "$TARGET" --format tmux --max-age 300) \
+    || fail "max-age: cached run failed"
+[[ "$cached" == "$out" ]] || fail "max-age: fresh cache not served: ${cached@Q}"
+
+# A stale cache whose refresh yields nothing keeps the old output and is
+# touched, so the outage is retried only after max-age.
+touch -d '10 minutes ago' "$CACHE"
+cached=$(run timeout 20 "$TARGET" --format tmux --max-age 300) \
+    || fail "max-age: failed refresh run failed"
+[[ "$cached" == "$out" ]] || fail "max-age: old output lost: ${cached@Q}"
+(($(date +%s) - $(stat -c %Y "$CACHE") < 60)) \
+    || fail "max-age: cache not touched after a failed refresh"
+unset FAKE_CURL_EXIT FAKE_GROK FAKE_CODEX
+
+# A stale cache is refreshed once the providers answer again.
+printf 'stale\n' >"$CACHE"
+touch -d '10 minutes ago' "$CACHE"
+cached=$(run timeout 20 "$TARGET" --format tmux --max-age 300) \
+    || fail "max-age: refresh run failed"
+[[ "$cached" == "$out" ]] || fail "max-age: stale cache not refreshed: ${cached@Q}"
+[[ "$(cat "$CACHE")" == "$out" ]] || fail "max-age: refreshed cache not written"
+unset XDG_CACHE_HOME
+
+if run "$TARGET" --max-age soon 2>"$TEST_ROOT/err"; then
+    fail "max-age: non-numeric value accepted"
+fi
+grep -Fq 'whole number of seconds' "$TEST_ROOT/err" \
+    || fail "max-age: wrong error: $(cat "$TEST_ROOT/err")"
+
 printf 'ok: ai-usage checks passed\n'
