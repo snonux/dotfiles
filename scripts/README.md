@@ -9,19 +9,24 @@ quicklog e2e touches production and is never run by it.
 
 `ai-usage` prints a coloured terminal summary of subscription usage for
 the signed-in ChatGPT account's Codex rate limits, the signed-in Claude
-Code subscription (5-hour and 7-day windows) and the signed-in Grok plan
+Code subscription (5-hour and 7-day windows), the signed-in Grok plan
 (its weekly window, shared by the Grok CLI and the Grok Bot, plus any
-pay-as-you-go spend). Use `--format json` for machine-readable data (one
-top-level `codex`, `claude` and `grok` object each) or `--format remaining`
-for one `label percent` line per window; `--format tmux` renders those as
-one coloured tmux status segment. `--max-age SECONDS` caches the output per
-format in `~/.cache/ai-usage/` and only fetches again once it is older than
-that, which is how `tmux.conf` refreshes its status bar every 5 minutes. Colours are automatic for a
+pay-as-you-go spend), and the signed-in Amp account (its tier's agent
+dollar balance and included orb hours per billing period, plus the
+individual credit balance). Use `--format json` for machine-readable data
+(one top-level `codex`, `claude`, `grok` and `amp` object each) or
+`--format remaining` for one `label percent` line per window; `--format
+tmux` renders those as one coloured tmux status segment. `--max-age
+SECONDS` caches the output per format in `~/.cache/ai-usage/` and only
+fetches again once it is older than that, which is how `tmux.conf`
+refreshes its status bar every 5 minutes. Colours are automatic for a
 terminal; use `--color always` or `--color never` to override that. Codex
 limits come from the local Codex app server, so the ChatGPT credential is
 never read; Claude limits come from the Anthropic usage API with Claude
 Code's own OAuth token, which is never printed; Grok limits come from
-`grok usage --json`, so the Grok credential is never read either.
+`grok usage --json`, so the Grok credential is never read either; Amp
+limits come from `amp usage`, so the Amp CLI does its own sign-in and its
+API key is never read.
 
 `harness-watch` keeps coding-agent harness panes in tmux running unattended.
 It watches every pane of every tmux session whose name starts with `A-` and,

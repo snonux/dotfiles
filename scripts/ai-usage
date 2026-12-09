@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ai-usage — print AI subscription usage for Codex, Claude Code and Grok.
+# ai-usage — print AI subscription usage for Codex, Claude Code, Grok and Amp.
 #
 # Codex limits are read through the local Codex app server, so the ChatGPT
 # authentication token never leaves Codex. Claude Code limits come from the
@@ -8,7 +8,11 @@
 # build the request header and is never printed. Grok limits come from
 # `grok usage --json`, so the Grok CLI does its own sign-in and this script
 # never reads ~/.grok/auth.json. The Grok CLI and the Grok Bot draw from one
-# weekly pool, so this one reading covers both.
+# weekly pool, so this one reading covers both. Amp limits come from
+# `amp usage`, so the Amp CLI does its own sign-in and this script never
+# reads its API key. An Amp tier reports two pools per billing period, an
+# agent dollar balance and included orb hours; the script shows both plus
+# the individual credit balance.
 #
 # The default output is a coloured terminal summary. Machine-readable JSON
 # remains available, with one top-level object per provider:
@@ -28,8 +32,9 @@
 #            [--max-age SECONDS]
 #
 # Requires: jq; codex (signed in with ChatGPT), Claude Code (signed in
-# with a Claude subscription) and/or grok (signed in). The Claude section
-# also needs curl. A missing provider is reported, not fatal.
+# with a Claude subscription), grok (signed in) and/or amp (signed in).
+# The Claude section also needs curl. A missing provider is reported, not
+# fatal.
 
 set -euo pipefail
 
@@ -343,6 +348,99 @@ else
   _grok_fetch || true
 fi
 
+# ---------- Amp ----------
+
+amp_json=
+amp_error=
+
+# _amp_parse BODY — keep the tier BODY describes in the global amp_json and
+# return 0, or return 1 when BODY has no tier line. `amp usage` has no JSON
+# form, so the line is read here; it carries the exact dollar and hour
+# balances, so the percentages are computed from those rather than from the
+# rounded (93%) printed beside them. The CLI bolds its labels when stdout is
+# not a terminal, hence the ** strip.
+_amp_parse() {
+  local body=$1 plan agent_left agent_total orb_left orb_total orb_size
+  local period_start='' period_end='' credits=''
+
+  body=${body//\*\*/}
+
+  [[ $body =~ Amp\ (.+)\ Tier:\ agent\ usage\ \$([0-9][0-9,.]*)\ of\ \$([0-9][0-9,.]*)\ remaining ]] \
+    || return 1
+  plan=${BASH_REMATCH[1]}
+  agent_left=${BASH_REMATCH[2]//,/}
+  agent_total=${BASH_REMATCH[3]//,/}
+
+  [[ $body =~ orb\ usage\ ([0-9][0-9,.]*)h\ of\ ([0-9][0-9,.]*)h\ ([^ ]+)\ orb\ hours\ remaining ]] \
+    || return 1
+  orb_left=${BASH_REMATCH[1]//,/}
+  orb_total=${BASH_REMATCH[2]//,/}
+  orb_size=${BASH_REMATCH[3]}
+
+  if [[ $body =~ period\ ([0-9][0-9-]+)\ to\ ([0-9][0-9-]+) ]]; then
+    period_start=${BASH_REMATCH[1]}
+    period_end=${BASH_REMATCH[2]}
+  fi
+
+  if [[ $body =~ Individual\ credits:\ (-?)\$([0-9][0-9,.]*)\ remaining ]]; then
+    credits=${BASH_REMATCH[1]}${BASH_REMATCH[2]//,/}
+  fi
+
+  amp_json=$(jq -cn \
+    --arg plan "$plan" --arg start "$period_start" --arg end "$period_end" \
+    --argjson agent_left "$agent_left" --argjson agent_total "$agent_total" \
+    --argjson orb_left "$orb_left" --argjson orb_total "$orb_total" \
+    --arg orb_size "$orb_size" --arg credits "$credits" '
+      def pct($left; $total):
+        if $total > 0 then
+          (($left / $total * 100) | floor)
+          | if . < 0 then 0 elif . > 100 then 100 else . end
+        else 100 end;
+      {
+        plan: $plan,
+        period: (if $start == "" then null
+          else {start: $start, end: $end} end),
+        agent: {
+          percent_left: pct($agent_left; $agent_total),
+          remaining_usd: $agent_left,
+          limit_usd: $agent_total
+        },
+        orb: {
+          percent_left: pct($orb_left; $orb_total),
+          remaining_hours: $orb_left,
+          limit_hours: $orb_total,
+          size: $orb_size
+        },
+        credits_usd: (if $credits == "" then null else ($credits | tonumber) end)
+      }
+    ')
+}
+
+# _amp_fetch — run `amp usage` and keep the parsed tier in the global
+# amp_json, or set amp_error and return 1. The CLI exits nonzero when it is
+# not signed in.
+_amp_fetch() {
+  local body
+
+  body=$(timeout 20s amp usage 2>/dev/null) \
+    || { amp_error='could not read Amp usage (is amp signed in?)'; return 1; }
+  # _amp_parse is read-only and its status is the answer: a body without a
+  # tier line falls through to the error below.
+  # shellcheck disable=SC2310
+  _amp_parse "$body" && return 0
+  amp_error='Amp returned an unexpected usage response'
+  return 1
+}
+
+if ! command -v amp >/dev/null 2>&1; then
+  amp_error='amp is not on PATH'
+else
+  # Read-only; every failing step sets amp_error, which the output reports,
+  # so set -e being off here hides nothing.
+  # shellcheck disable=SC2310
+  _amp_fetch || true
+fi
+
 # ---------- output ----------
 
 colorize=no
@@ -445,22 +543,23 @@ print_codex_text() {
 
   printf '%s%sCodex usage%s %s(%s)%s\n' \
     "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
-  _print_window "$label" "$used" "$reset_at"
+  _print_window "$label" "$used" "resets $reset_at"
 }
 
-# _print_window LABEL USED RESETS_AT — print one usage window (Codex 30d,
-# Claude 5h or 7d, Grok 7d): the bar line for USED percent and its reset
-# time. The label is right-aligned in three columns, so every provider's
-# bar and reset line start at the same column whatever its window.
+# _print_window LABEL USED DETAIL — print one usage window (Codex 30d,
+# Claude 5h or 7d, Grok 7d, Amp's pools): the bar line for USED percent and
+# a dim DETAIL line under it, such as when the window resets. The label is
+# right-aligned in three columns, so every provider's bar and detail line
+# start at the same column whatever its window.
 _print_window() {
-  local -r label=$1 used=$2 reset_at=$3
+  local -r label=$1 used=$2 detail=$3
   local remaining
   remaining=$((100 - used))
   _bar "$remaining"
   printf '  %3s %s[%s%s%s]%s %s%3d%%%s left %s· %d%% used%s\n' \
     "$label" "$dim" "$usage_color" "$bar" "$dim" "$reset" \
     "$usage_color" "$remaining" "$reset" "$dim" "$used" "$reset"
-  printf '      %s↳ resets %s%s\n' "$dim" "$reset_at" "$reset"
+  printf '      %s↳ %s%s\n' "$dim" "$detail" "$reset"
 }
 
 print_claude_text() {
@@ -494,11 +593,11 @@ print_claude_text() {
     "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
 
   if [ -n "$used5" ]; then
-    _print_window 5h "$used5" "$reset5"
+    _print_window 5h "$used5" "resets $reset5"
   fi
 
   if [ -n "$used7" ]; then
-    _print_window 7d "$used7" "$reset7"
+    _print_window 7d "$used7" "resets $reset7"
   fi
 
   if [ -z "$used5" ] && [ -z "$used7" ]; then
@@ -539,7 +638,7 @@ print_grok_text() {
   printf '%s%sGrok usage%s %s(%s)%s\n' \
     "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
   if [ -n "$used" ]; then
-    _print_window "$label" "$used" "$reset_at"
+    _print_window "$label" "$used" "resets $reset_at"
   else
     printf '  %sno subscription usage data%s\n' "$dim" "$reset"
   fi
@@ -549,16 +648,68 @@ print_grok_text() {
   fi
 }
 
+print_amp_text() {
+  local plan agent_pct agent_left agent_total orb_pct orb_left orb_total
+  local orb_size credits period_end summary
+
+  if [ -n "$amp_error" ]; then
+    printf '%sAmp usage unavailable%s (%s)\n' \
+      "$yellow" "$reset" "$amp_error"
+    return
+  fi
+
+  summary=$(jq -r '
+    [
+      .plan,
+      .agent.percent_left,
+      .agent.remaining_usd,
+      .agent.limit_usd,
+      .orb.percent_left,
+      .orb.remaining_hours,
+      .orb.limit_hours,
+      .orb.size,
+      (.credits_usd | if . == null then "" else tostring end),
+      (.period.end // "")
+    ] | join("|")
+  ' <<<"$amp_json") || summary=
+
+  if [ -z "$summary" ]; then
+    printf '%sAmp usage unavailable%s\n' "$yellow" "$reset"
+    return
+  fi
+
+  IFS='|' read -r plan agent_pct agent_left agent_total orb_pct orb_left \
+    orb_total orb_size credits period_end <<<"$summary"
+
+  printf '%s%sAmp usage%s %s(%s)%s\n' \
+    "$bold" "$cyan" "$reset" "$dim" "$plan" "$reset"
+
+  _print_window '$' "$((100 - agent_pct))" \
+    "\$$agent_left of \$$agent_total left${period_end:+ · resets $period_end}"
+  _print_window orb "$((100 - orb_pct))" \
+    "${orb_left}h of ${orb_total}h $orb_size left"
+
+  if [ -n "$credits" ]; then
+    if [[ $credits == -* ]]; then
+      printf '  %scredits: -$%s remaining%s\n' "$dim" "${credits#-}" "$reset"
+    else
+      printf '  %scredits: $%s remaining%s\n' "$dim" "$credits" "$reset"
+    fi
+  fi
+}
+
 print_text() {
   print_codex_text
   printf '\n'
   print_claude_text
   printf '\n'
   print_grok_text
+  printf '\n'
+  print_amp_text
 }
 
 print_json() {
-  local codex_arg claude_arg grok_arg
+  local codex_arg claude_arg grok_arg amp_arg
 
   if [ -n "$codex_json" ]; then
     codex_arg=$codex_json
@@ -578,9 +729,15 @@ print_json() {
     grok_arg=$(jq -cn --arg error "$grok_error" '{error: $error}')
   fi
 
+  if [ -n "$amp_json" ]; then
+    amp_arg=$amp_json
+  else
+    amp_arg=$(jq -cn --arg error "$amp_error" '{error: $error}')
+  fi
+
   jq -n --argjson codex "$codex_arg" --argjson claude "$claude_arg" \
-    --argjson grok "$grok_arg" \
-    '{codex: $codex, claude: $claude, grok: $grok}'
+    --argjson grok "$grok_arg" --argjson amp "$amp_arg" \
+    '{codex: $codex, claude: $claude, grok: $grok, amp: $amp}'
 }
 
 print_remaining() {
@@ -615,6 +772,7 @@ print_remaining() {
   fi
 
   print_grok_remaining
+  print_amp_remaining
 }
 
 # print_grok_remaining — one 'grok <window> <percent left>' line, the
@@ -637,13 +795,33 @@ print_grok_remaining() {
   fi
 }
 
+# print_amp_remaining — one 'amp <percent left>' line for the agent dollar
+# pool and one 'amp-orb <percent left>' line for the included orb hours.
+print_amp_remaining() {
+  local line
+
+  if [ -n "$amp_error" ]; then
+    printf 'ai-usage: Amp unavailable (%s)\n' "$amp_error" >&2
+    return
+  fi
+  line=$(jq -r '
+    "amp \(.agent.percent_left)\namp-orb \(.orb.percent_left)"
+  ' <<<"$amp_json" 2>/dev/null) || true
+  if [ -n "$line" ]; then
+    printf '%s\n' "$line"
+  else
+    printf 'ai-usage: Amp usage data unavailable\n' >&2
+  fi
+}
+
 # print_tmux — the print_remaining lines as one tmux status segment:
-# 'AI cx 75 · cl5h 38 · cl7d 65 · gk7d 99', labels light grey and each
-# percent left in its _usage_level colour, all on a black background of its
-# own: green and yellow are unreadable on a coloured status bar. No '%'
-# sign, since tmux would run the segment through strftime. Prints nothing when no provider answered, so
-# --max-age never caches an empty segment over a good one; tmux drops
-# stderr, but the warnings are silenced here anyway.
+# 'AI cx 75 · cl5h 38 · cl7d 65 · gk7d 99 · amp 92 · orb 97', labels light
+# grey and each percent left in its _usage_level colour, all on a black
+# background of its own: green and yellow are unreadable on a coloured
+# status bar. No '%' sign, since tmux would run the segment through strftime.
+# Prints nothing when no provider answered, so --max-age never caches an
+# empty segment over a good one; tmux drops stderr, but the warnings are
+# silenced here anyway.
 print_tmux() {
   local name window left label segment=
 
@@ -656,6 +834,7 @@ print_tmux() {
       codex) label=cx ;;
       claude) label=cl ;;
       grok) label=gk ;;
+      amp-orb) label=orb ;;
       *) label=$name ;;
     esac
     _usage_level "$left"

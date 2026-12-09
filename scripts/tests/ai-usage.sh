@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks for scripts/ai-usage: Codex, Claude and Grok sections, formats,
+# Checks for scripts/ai-usage: Codex, Claude, Grok and Amp sections, formats,
 # error paths.
 set -euo pipefail
 
@@ -64,6 +64,16 @@ run() {
         "$@"
 }
 
+# section N OUT — the Nth section of a text run (1=Codex, 2=Claude, 3=Grok,
+# 4=Amp). print_text separates the sections with blank lines.
+section() {
+    local n=$1 s=$2 i
+    for ((i = 1; i < n; i++)); do
+        s=${s#*$'\n\n'}
+    done
+    printf '%s' "${s%%$'\n\n'*}"
+}
+
 # --- Claude happy path (Codex absent) ---------------------------------------
 
 FAKE_BODY="$TEST_ROOT/claude-ok.json"
@@ -78,6 +88,8 @@ grep -Fq 'Claude usage (max)' <<<"$out" \
     || fail "text: missing Claude header: $out"
 grep -Fq 'Codex usage unavailable (codex is not on PATH)' <<<"$out" \
     || fail "text: missing Codex-unavailable line: $out"
+grep -Fq 'Amp usage unavailable (amp is not on PATH)' <<<"$out" \
+    || fail "text: missing Amp-unavailable line: $out"
 grep -Fq '5h [' <<<"$out" || fail "text: missing 5h window: $out"
 grep -Fq '38% left · 62% used' <<<"$out" \
     || fail "text: 5h floor/remaining math wrong: $out"
@@ -327,12 +339,10 @@ FAKE_STATUS=200
 FAKE_BODY="$TEST_ROOT/claude-ok.json"
 B=$'\033[1m' D=$'\033[2m' C=$'\033[36m' G=$'\033[32m' Y=$'\033[33m'
 Z=$'\033[0m'
-# claude_section OUT — the Claude section of a text run: after the Codex
-# section's blank line, before the Grok section's. The fake codex from the
-# Codex section above is on PATH by now; grok is not.
+# claude_section OUT — the Claude section of a text run. The fake codex
+# from the Codex section above is on PATH by now; grok and amp are not.
 claude_section() {
-    local s=${1#*$'\n\n'}
-    printf '%s' "${s%%$'\n\n'*}"
+    section 2 "$1"
 }
 out=$(run timeout 20 "$TARGET" --color always) || fail "pg4: colour run failed"
 [[ "$(claude_section "$out")" == "${B}${C}Claude usage${Z} ${D}(max)${Z}
@@ -389,7 +399,7 @@ printf '%s\n' "$CLAUDE_OK" >"$FAKE_BODY"
 
 export FAKE_GROK=ok
 out=$(run timeout 20 "$TARGET" --color never) || fail "grok: ok run failed"
-[[ "${out##*$'\n\n'}" == "Grok usage (Premium)
+[[ "$(section 3 "$out")" == "Grok usage (Premium)
    7d [█████████░]  99% left · 1% used
       ↳ resets 2026-12-12T06:44:36Z
   pay-as-you-go: unlimited, \$12.34 spent" ]] \
@@ -406,7 +416,7 @@ grep -Fxq 'grok 7d 99' <<<"$out" || fail "grok: remaining line wrong: $out"
 # A monthly plan is labelled mo; no payAsYouGo, no spend line.
 export FAKE_GROK=nopayg
 out=$(run timeout 20 "$TARGET" --color never) || fail "grok: nopayg run failed"
-[[ "${out##*$'\n\n'}" == "Grok usage (Plus)
+[[ "$(section 3 "$out")" == "Grok usage (Plus)
    mo [█░░░░░░░░░]  19% left · 81% used
       ↳ resets 2026-12-31T00:00:00Z" ]] \
     || fail "grok: monthly output wrong: ${out@Q}"
@@ -417,7 +427,7 @@ grok_error_check() {
     # $1 = FAKE_GROK mode, $2 = expected unavailable reason.
     export FAKE_GROK=$1
     out=$(run timeout 20 "$TARGET" --color never) || fail "grok: $1 run failed"
-    [[ "$(tail -n 1 <<<"$out")" == "Grok usage unavailable ($2)" ]] \
+    [[ "$(section 3 "$out")" == "Grok usage unavailable ($2)" ]] \
         || fail "grok: $1 text wrong: ${out@Q}"
     out=$(run timeout 20 "$TARGET" --format json)
     jq -e --arg m "$2" '.grok.error == $m' >/dev/null <<<"$out" \
@@ -433,12 +443,88 @@ grok_error_check signedout 'could not read Grok usage (is grok signed in?)'
 grok_error_check badstatus 'Grok returned an unexpected usage response'
 unset FAKE_GROK
 
+# --- Amp section -------------------------------------------------------------
+
+# amp is not on the fixture PATH yet: the reason is reported, not fatal.
+out=$(run timeout 20 "$TARGET" --color never) || fail "amp: absent run failed"
+[[ "$(section 4 "$out")" == 'Amp usage unavailable (amp is not on PATH)' ]] \
+    || fail "amp: missing not-on-PATH line: ${out@Q}"
+
+# Fake amp, driven by $FAKE_AMP: ok | signedout | unexpected. Records its
+# argv so the test can check the exact subcommand.
+cat >"$BIN/amp" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >"${AMP_ARGV_FILE:?}"
+case "${FAKE_AMP:-ok}" in
+    signedout) echo 'Error: Invalid or missing API key.' >&2; exit 1 ;;
+    unexpected) printf '%s\n' 'Signed in as user@example.com (user)' 'Something else entirely' ;;
+    ok) cat <<'BODY'
+Signed in as user@example.com (user)
+**Amp Megawatt Tier:** agent usage $18.57 of $20 remaining (93%), orb usage 732.8h of 750h a1.small orb hours remaining (98%) - period 2026-12-02 to 2027-01-02, resets upon renewal in 27 days
+**Individual credits:** $0.59 remaining (set up auto-reload to avoid running out) - https://ampcode.com/settings
+BODY
+        ;;
+esac
+EOF
+chmod +x "$BIN/amp"
+export AMP_ARGV_FILE="$TEST_ROOT/amp-argv"
+export FAKE_AMP=ok
+
+# The percentages come from the dollar and hour balances, not the rounded
+# (93%) and (98%) printed beside them: 18.57/20 is 92.85% left and
+# 732.8/750 is 97.7% left, so both floor to 92 and 97.
+out=$(run timeout 20 "$TARGET" --color never) || fail "amp: ok run failed"
+[[ "$(section 4 "$out")" == "Amp usage (Megawatt)
+    \$ [█████████░]  92% left · 8% used
+      ↳ \$18.57 of \$20 left · resets 2027-01-02
+  orb [█████████░]  97% left · 3% used
+      ↳ 732.8h of 750h a1.small left
+  credits: \$0.59 remaining" ]] \
+    || fail "amp: text output wrong: ${out@Q}"
+[[ "$(tr '\n' ' ' <"$AMP_ARGV_FILE")" == 'usage ' ]] \
+    || fail "amp: wrong subcommand: $(cat "$AMP_ARGV_FILE")"
+
+out=$(run timeout 20 "$TARGET" --format json) || fail "amp: json run failed"
+jq -e '.amp.plan == "Megawatt"
+    and .amp.agent.remaining_usd == 18.57
+    and .amp.agent.percent_left == 92
+    and .amp.orb.percent_left == 97
+    and .amp.orb.size == "a1.small"
+    and .amp.period.end == "2027-01-02"
+    and .amp.credits_usd == 0.59' >/dev/null <<<"$out" \
+    || fail "amp: json payload wrong: $out"
+
+out=$(run timeout 20 "$TARGET" --format remaining 2>/dev/null)
+grep -Fxq 'amp 92' <<<"$out" || fail "amp: remaining agent line wrong: $out"
+grep -Fxq 'amp-orb 97' <<<"$out" || fail "amp: remaining orb line wrong: $out"
+
+amp_error_check() {
+    # $1 = FAKE_AMP mode, $2 = expected unavailable reason.
+    export FAKE_AMP=$1
+    out=$(run timeout 20 "$TARGET" --color never) || fail "amp: $1 run failed"
+    [[ "$(section 4 "$out")" == "Amp usage unavailable ($2)" ]] \
+        || fail "amp: $1 text wrong: ${out@Q}"
+    out=$(run timeout 20 "$TARGET" --format json)
+    jq -e --arg m "$2" '.amp.error == $m' >/dev/null <<<"$out" \
+        || fail "amp: $1 json error wrong: $out"
+    out=$(run timeout 20 "$TARGET" --format remaining 2>"$TEST_ROOT/err")
+    if grep -q '^amp' <<<"$out"; then
+        fail "amp: remaining line shown for $1"
+    fi
+    grep -Fq "ai-usage: Amp unavailable ($2)" "$TEST_ROOT/err" \
+        || fail "amp: $1 remaining warning missing: $(cat "$TEST_ROOT/err")"
+}
+amp_error_check signedout 'could not read Amp usage (is amp signed in?)'
+amp_error_check unexpected 'Amp returned an unexpected usage response'
+unset FAKE_AMP
+
 # --- tmux format and the --max-age cache -------------------------------------
 
-# Happy path: Codex, both Claude windows and Grok; colours by level.
+# Happy path: Codex, both Claude windows, Grok and both Amp pools; colours
+# by level.
 out=$(run timeout 20 "$TARGET" --format tmux 2>"$TEST_ROOT/err") \
     || fail "tmux: run failed"
-[[ "$out" == '#[bg=black,fg=colour250] AI cx #[fg=green]75#[fg=colour250] · cl5h #[fg=yellow]38#[fg=colour250] · cl7d #[fg=green]65#[fg=colour250] · gk7d #[fg=green]99#[fg=colour250] #[default]' ]] \
+[[ "$out" == '#[bg=black,fg=colour250] AI cx #[fg=green]75#[fg=colour250] · cl5h #[fg=yellow]38#[fg=colour250] · cl7d #[fg=green]65#[fg=colour250] · gk7d #[fg=green]99#[fg=colour250] · amp #[fg=green]92#[fg=colour250] · orb #[fg=green]97#[fg=colour250] #[default]' ]] \
     || fail "tmux: segment wrong: ${out@Q}"
 [ ! -s "$TEST_ROOT/err" ] || fail "tmux: stderr not silenced: $(cat "$TEST_ROOT/err")"
 
@@ -464,12 +550,13 @@ cached=$(run timeout 20 "$TARGET" --format tmux --max-age 300) \
 # A stale cache whose refresh yields nothing keeps the old output and is
 # touched, so the outage is retried only after max-age.
 touch -d '10 minutes ago' "$CACHE"
+export FAKE_CURL_EXIT=7 FAKE_GROK=signedout FAKE_CODEX=die FAKE_AMP=signedout
 cached=$(run timeout 20 "$TARGET" --format tmux --max-age 300) \
     || fail "max-age: failed refresh run failed"
 [[ "$cached" == "$out" ]] || fail "max-age: old output lost: ${cached@Q}"
 (($(date +%s) - $(stat -c %Y "$CACHE") < 60)) \
     || fail "max-age: cache not touched after a failed refresh"
-unset FAKE_CURL_EXIT FAKE_GROK FAKE_CODEX
+unset FAKE_CURL_EXIT FAKE_GROK FAKE_CODEX FAKE_AMP
 
 # A stale cache is refreshed once the providers answer again.
 printf 'stale\n' >"$CACHE"
