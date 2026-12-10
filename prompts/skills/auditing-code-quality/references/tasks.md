@@ -115,6 +115,11 @@ it with the closure checklist so a fresh-context agent can finish verification:
   READY, re-run them and compare as described in
   [metrics.md](metrics.md#4-baseline-and-closure-gate-comparison).
   Skip this item if no metrics could run in pass A, and say so in the annotation.
+- Instruction to look for follow-ups before closing: tasks filed after the
+  audit's own tasks by workers, reviewers or this gate's checks (review
+  findings, inventory finds) that are not yet in its `depends:`. Add each with
+  `ask dep add <gate-id> <new-task-id>`; a follow-up this gate itself files
+  gets the same treatment. The gate is not done while any of them is open.
 - Instruction to confirm `ask list` shows every dependent done, then mark this
   gate done — and note that a separate tagging task (workflow §6) still owns
   the `audit/<date>` git marker afterward.
@@ -155,7 +160,10 @@ so a fresh-context agent can finish without re-deriving tagging rules:
   remotely** sections to move that same name to the current (post-fix)
   `HEAD` and push it.
 - Gate task ID it depends on; `ask list` must show that gate (and thus every
-  finding) done before tagging.
+  finding) done before tagging. Also check `ask list` for follow-ups of the
+  fix work filed after the gate closed (for example from the gate's own
+  review): they belong to this audit, so the marker waits for them (see
+  **audit** `references/tagging.md`, "The fix cycle includes its follow-ups").
 - Cross-link only: **do not** paste `git tag` / `git push` incantations here —
   **audit** (`references/tagging.md`) is the canonical home for naming, collision suffixes,
   start→end move, and push/protected-tag fallbacks.

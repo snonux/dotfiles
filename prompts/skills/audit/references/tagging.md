@@ -83,6 +83,18 @@ the start tag and recreate the same name at the current `HEAD`. Now exactly
 one `audit/<date>` marker survives, and it marks the **end of the fix
 cycle**, so the next `audit-due` measures churn from here.
 
+**The fix cycle includes its follow-ups.** Workers, reviewers and the
+closure gate often file new tasks while fixing: a review finding, a second
+cause, a stray file the root inventory turned up. Those are part of this
+audit, not new work, so the end marker goes **after** them. Before moving
+the tag, run `ask list` and check every open task filed since the audit
+started: one that came out of the fix work must be done first (and should
+already be a gate dependency, see auditing-code-quality `references/tasks.md`
+§4). Only unrelated, independent work may stay open. If a follow-up is still
+open, do not tag yet: wait or work it. If such a follow-up lands after the
+marker was already pushed, move the same name again to the new `HEAD` and
+force-push it; that is the same End + Push steps, not a new audit.
+
 **Remind yourself to do this step.** It is easy to forget because filing
 findings already feels finished, but skipping it leaves the start tag in
 place — which is only the loss-of-context safety net — and the next audit
@@ -158,6 +170,9 @@ repos the user hasn't asked about.
 - **Start tag = local safety net; end tag = the real marker.** Never leave
   both; never leave only the start tag if the audit fix cycle actually
   finished (gate + tagging task done).
+- **End after the follow-ups.** Tasks filed while fixing the audit's
+  findings (review findings, gate or inventory finds) belong to the fix
+  cycle; the end marker waits until they are done.
 - **Move, don't add.** The end step deletes the start tag and recreates the
   same name at the post-fix `HEAD` — one canonical name per audit.
 - **Push the end marker, not the start.** `git push origin --force

@@ -28,4 +28,5 @@ Load the one that matches the task:
 - `~/scripts/audit-due` lists due repos; `--json` for parsing, `--all` to include repos that are not due
 - Start tag: `git tag "audit/$(date +%F)"` on the current `HEAD`, local only, before any audit work
 - End tag: the same name moved to the post-fix `HEAD` and pushed, so the next run measures churn from the end of the fix cycle
+- The fix cycle includes follow-up tasks filed while fixing (review findings, gate or inventory finds): they become gate dependencies, and the end tag waits for them
 - Next repo stamps the start tag; `auditing-code-quality` owns the delayed end tag through its final `+audit` task
