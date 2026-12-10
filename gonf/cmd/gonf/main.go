@@ -37,6 +37,7 @@ func registerTasks() {
 		"home_ghostty",
 		"home_gitconfig",
 		"home_gitsyncer",
+		"home_harper",
 		"home_helix",
 		"home_hexai",
 		"home_lazygit",

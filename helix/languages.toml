@@ -159,7 +159,7 @@ vale-ls = { command = "vale-ls" }
 ruby-lsp = { command = "ruby-lsp"}
 rubocop = { command = "rubocop", args = ["--lsp"] }
 
-# cargo install harper-ls --locked
+# Binary is installed by dotfiles gonf home_harper (~/.local/bin/harper-ls).
 [language-server.harper-ls]
 command = "harper-ls"
 args = ["--stdio"]
@@ -172,7 +172,9 @@ dialect = "British"
 name = "markdown"
 scope = "source.md"
 injection-regex = "md|markdown"
-file-types = ["md", "markdown", "mkd", "mdwn", "mdown", "markdn", "mdtxt", "mdtext", "workbook", "gmi", "tpl", "txt" ]
+# .gmi is gemtext prose. *.gmi.tpl is the same file with a template suffix.
+# A plain .tpl file is not a type we use. Helix checks this glob before extensions.
+file-types = ["md", "markdown", "mkd", "mdwn", "mdown", "markdn", "mdtxt", "mdtext", "workbook", "gmi", "txt", { glob = "*.gmi.tpl" }]
 roots = [".marksman.toml"]
 # No vale-ls here: it answers shutdown only after the vale run of the last
 # save, which takes >3s on large files, so hx hit its fixed 3s LSP shutdown
@@ -196,14 +198,12 @@ grammar = "markdown_inline"
 name = "markdown_inline"
 source = { git = "https://github.com/MDeiml/tree-sitter-markdown", rev = "aaf76797aa8ecd9a5e78e0ec3681941de6c945ee", subpath = "tree-sitter-markdown-inline" }
 
+# Helix ships gemini with file-types = ["gmi"]. .gmi and *.gmi.tpl are markdown
+# above, and a plain .tpl file matches no language. An empty list replaces
+# that built-in list (a missing key would keep it).
 [[language]]
 name = "gemini"
-scope = "source.gmi"
-file-types = ["gmi", "tpl"]
-
-[[grammar]]
-name = "gemini"
-source = { git = "https://git.sr.ht/~nbsp/tree-sitter-gemini", rev = "3cc5e4bdf572d5df4277fc2e54d6299bd59a54b3" }
+file-types = []
 
 [[language]]
 name = "java"

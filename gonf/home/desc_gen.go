@@ -34,6 +34,8 @@ func (HomeTasks) DescGoprecordsUpload() string {
 	return "Installs the hourly uptimed upload to goprecords (earth, zen)"
 }
 
+func (HomeTasks) DescHarper() string { return "Installs harper-ls for Helix prose checks (earth, zen)" }
+
 func (HomeTasks) DescHelix() string { return "Installs ~/.config/helix" }
 
 func (HomeTasks) DescHexai() string { return "Installs ~/.config/hexai (Linux)" }

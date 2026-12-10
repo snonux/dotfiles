@@ -68,6 +68,7 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 | `home_goprecords_upload` | hourly user timer uploading uptimed stats to goprecords; apply conf's `system_uptimed` first; earth also imports mega-m3-pro | Linux, hostname earth or zen |
 | `home_gitsyncer` | symlinks `~/.config/gitsyncer` | all |
 | `home_helix` | syncs `~/.config/helix` | all |
+| `home_harper` | installs pinned `harper-ls` into `~/.local/bin` and removes a shadowing `~/.cargo/bin/harper-ls`; Helix config stays in `home_helix` | Linux, hostname earth or zen |
 | `home_hexai` | syncs `~/.config/hexai` | Linux |
 | `home_lazygit` | syncs `~/.config/lazygit` | all |
 | `home_notes` | ensures `~/Notes` exists (creates only when missing; on earth/zen `home_syncthing` links it into the vault) | all |
