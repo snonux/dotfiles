@@ -12,6 +12,10 @@ func (HomeTasks) DescBash() string { return "Installs bash configuration symlink
 
 func (HomeTasks) DescCalendar() string { return "Installs ~/.calendar from private repo" }
 
+func (HomeTasks) DescCosmic() string {
+	return "Installs COSMIC custom shortcuts and makes Ghostty the default terminal (Linux)"
+}
+
 func (HomeTasks) DescF3sctl() string {
 	return "Installs the f3sctl CLI, its config and the Shelly CA (earth, zen)"
 }

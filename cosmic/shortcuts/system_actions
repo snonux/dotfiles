@@ -1,0 +1,7 @@
+// Overrides for COSMIC's system actions (defaults in
+// /usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions).
+// Installed by dotfiles home_cosmic.
+{
+    // Super+T (System(Terminal)) opens Ghostty instead of cosmic-term.
+    Terminal: "ghostty",
+}

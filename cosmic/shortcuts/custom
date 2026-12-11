@@ -1,0 +1,8 @@
+// COSMIC custom shortcuts, merged over the system defaults. Installed by
+// dotfiles home_cosmic to ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom;
+// gonf owns the whole file, so add shortcuts here instead of in COSMIC Settings.
+{
+    // Cheat sheet: a separate Ghostty process (not handed to a running
+    // instance), so it always gets its own window; sh expands $HOME.
+    (modifiers: [Super], key: "F1"): Spawn("sh -c 'exec ghostty --gtk-single-instance=false --title=\"COSMIC shortcuts\" -e hx \"$HOME/Notes/Linux-and-Unix-Tricks/COSMIC.md\"'"),
+}

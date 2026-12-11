@@ -64,6 +64,7 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 | `home_fish_completions` | syncs `~/.config/fish/completions` | all |
 | `home_foostore` | `~/.config/foostore.json` (KeePass db in `~/Documents/Keepass`, synced by `home_syncthing`); keeps `~/.master.pass` at 0600 when present (copy it by hand, never in git) | Linux, hostname earth or zen |
 | `home_ghostty` | syncs `~/.config/ghostty` | all |
+| `home_cosmic` | installs COSMIC custom shortcuts (Super+F1 cheat sheet) and makes Ghostty the default terminal (Super+T, mimeapps.list) | Linux |
 | `home_gitconfig` | global git config (user, delta, difftastic, `hx` editor) | all but macOS |
 | `home_goprecords_upload` | hourly user timer uploading uptimed stats to goprecords; apply conf's `system_uptimed` first; earth also imports mega-m3-pro | Linux, hostname earth or zen |
 | `home_gitsyncer` | symlinks `~/.config/gitsyncer` | all |

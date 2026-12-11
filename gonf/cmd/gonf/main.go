@@ -30,6 +30,7 @@ func registerTasks() {
 		"home_agents",
 		"home_bash",
 		"home_calendar",
+		"home_cosmic",
 		"home_f3sctl",
 		"home_fish",
 		"home_fish_completions",
