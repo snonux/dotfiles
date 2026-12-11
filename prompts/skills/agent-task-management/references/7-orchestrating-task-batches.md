@@ -7,7 +7,7 @@ of repeating them.
 
 Most of the time [card-orchestrator.md](card-orchestrator.md) is enough. This
 file is the detail behind it: read the section you need. Cloud workers and
-worktree cleanup are in [7b-cloud-workers-and-worktrees.md](7b-cloud-workers-and-worktrees.md).
+worktree and merged-branch cleanup are in [7b-cloud-workers-and-worktrees.md](7b-cloud-workers-and-worktrees.md).
 
 ## Parallelism policy
 

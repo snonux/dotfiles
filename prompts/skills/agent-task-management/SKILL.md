@@ -35,7 +35,7 @@ so sub-agents do not need to load this skill.
 | Listing tasks, completed-task queries | [5-list-tasks.md](references/5-list-tasks.md) |
 | Resuming a task someone else started | [6-recover-stalled-task.md](references/6-recover-stalled-task.md) |
 | Parallelism, conflicts, memory guard, worker prompt | [7-orchestrating-task-batches.md](references/7-orchestrating-task-batches.md) |
-| Cloud workers; worktree cleanup | [7b-cloud-workers-and-worktrees.md](references/7b-cloud-workers-and-worktrees.md) |
+| Cloud workers; worktree and merged-branch cleanup | [7b-cloud-workers-and-worktrees.md](references/7b-cloud-workers-and-worktrees.md) |
 | Blocked task, a question for the user, stopping unfinished | [8-blocked-and-handoff.md](references/8-blocked-and-handoff.md) |
 | Reporting what was and was not verified | [verification-honesty.md](references/verification-honesty.md) |
 

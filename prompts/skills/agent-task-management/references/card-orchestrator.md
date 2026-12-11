@@ -1,6 +1,6 @@
 # Orchestrator card
 
-Run this project's tasks until none is left you can do.
+Run this project's tasks until none is left.
 
 1. `ask list start.any:`, resume started tasks first
    (`6-recover-stalled-task.md`). `ask ready | head`.
@@ -15,11 +15,12 @@ Run this project's tasks until none is left you can do.
 5. Work committed: reviewer gets task ID, base commit, round number,
    `card-reviewer.md` pasted. No sub-agents: apply it yourself.
    Fix BLOCKING findings; two rounds maximum.
-6. Merge a worker's own branch. `ask done <id> "<summary>"`.
+6. Merge the worker's branch, delete it everywhere (`7b`).
+   `ask done <id> "<summary>"`.
 7. Print `Status: <n> done, <n> running, <n> parked, <n> ready`.
 8. Task needs a human: `ask park <id> "<question>"`, take the next. Stop
    when every remaining task is parked or waits on one.
-9. End: remove merged worktrees; report done tasks, parked questions,
+9. End: remove merged worktrees, report done tasks, parked questions,
    unpushed work.
 
 Read more only when:
