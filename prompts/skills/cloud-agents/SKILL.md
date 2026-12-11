@@ -61,14 +61,19 @@ A cloud agent knows only its prompt and the pushed repository. Give it:
 2. the constraints: what it must not touch, and what it cannot run (`ask`,
    local services, hardware), so it reports instead of trying;
 3. the output: either **report only** (review, audit and research work: no
-   commits), or **commit on its own branch and push that branch only**, never
-   the default branch;
+   code changes), or **commit on its own branch and push that branch only**,
+   never the default branch. A report comes back as one file (for example
+   `REPORT.md`) committed alone on its own branch (`<kind>-report/<date>-<name>`)
+   and pushed: the one return channel that needs no session access.
+   `git ls-remote origin 'refs/heads/<kind>-report/*'` in a background loop
+   tells you when it has arrived;
 4. a final summary of what it did, how it proved it (commands and output),
    what is left open, and the output of `uname -n` so a silent local run shows.
 
 ## When it returns
 
-Fetch the branch or read the report, then verify locally whatever needs the
+Fetch the branch (`git show "${b}:REPORT.md"`; in zsh write `${b}`, since
+`$b:A` is a path modifier) and delete a report branch once read. Then verify locally whatever needs the
 laptop (local services, hardware, `ask` updates) before calling the work done.
 A cloud agent's findings are claims: check them as you would a local
 sub-agent's. Delete its pushed branch once merged (cleanup rules:

@@ -36,9 +36,12 @@ start tag. Cloud agents never create tasks or tags.
 
 On top of the [cloud-agents prompt rules](../../cloud-agents/SKILL.md#the-prompt):
 
-- **Report only.** No commits, branches or pushes: an audit pass changes
-  nothing. Its output is the finding list in the shared-rules format, with
-  evidence (file:line, command output).
+- **Report only.** An audit pass changes no code. Its output is the finding
+  list in the shared-rules format, with evidence (file:line, command output),
+  as `AUDIT-REPORT.md` alone on branch `audit-report/<date>-<repo>-<pass>`
+  ([return channel](../../cloud-agents/SKILL.md#the-prompt)). Delete the
+  branch once the findings are filed: the task annotations carry the evidence.
+  Split a large audit as passes A+B and pass C, one agent each per repo.
 - **Scope as commits and paths, not tags.** The start tag is local-only and
   invisible to the agent. Give the audited commit hash, the previous marker's
   commit hash, and the file list (`git diff --name-only <marker> HEAD`).
