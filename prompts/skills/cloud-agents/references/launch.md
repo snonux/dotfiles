@@ -4,11 +4,13 @@ Part of the [cloud-agents](../SKILL.md) skill: read it for when to use a cloud
 agent and what its prompt must contain.
 
 Run the launch from the repository's checkout; the agent starts from the
-branch as pushed to GitHub. Verified 2026-12 (each opened and merged a PR):
+branch as pushed to GitHub. Every launch below is headless: **never open a
+tmux session, window or pane for a cloud agent** (it clutters the user's
+workspace and holds nothing, since the agent runs remotely). Verified 2026-12 (each opened and merged a PR):
 
 | Harness | Launch | Follow up |
 |---|---|---|
-| Claude Code | `claude --cloud "<prompt>"`: interactive only, so from a script start it in a detached tmux session (`tmux new-session -d -c <repo> 'claude --cloud "$(cat prompt.txt)"'`) and read the session URL from the pane | `claude --teleport <session>`; `claude -p "<msg>" --cloud <session>` |
+| Claude Code | `scripts/claude-cloud.sh <prompt-file> [repo-dir]` (prints `session_id<TAB>url`): it runs `claude --cloud` in a hidden pseudo-terminal, because `--cloud` refuses `--print` but exits by itself once the session exists. The folder must already be trusted by claude | `claude -p "<msg>" --cloud <session>`; `claude --teleport <session>`; progress shows on GitHub (`gh pr list`) |
 | Grok Build | `grok cloud send -m "<prompt>" --format json` (`--push` if origin lacks the branch); the folder must be trusted by grok | `grok cloud get <bc-id>`; `grok cloud transcript <bc-id> --stdout` |
 | Amp | `amp -ox "<prompt>" --project <owner>/<repo>`: returns at once with the thread URL, the orb runs async; the repo must be an Amp project (`amp projects create <repo-url>`) | `amp threads markdown <T-id>` |
 | Codex | `codex exec --cloud --env <ENV_ID> "<prompt>"` needs a paid ChatGPT plan; on the free plan it fails with gRPC code 7, so Codex agents stay local | |

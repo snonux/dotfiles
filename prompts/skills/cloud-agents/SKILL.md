@@ -24,6 +24,8 @@ audit tags).
 - [Launching per harness](references/launch.md) — the launch and follow-up
   commands for Claude Code, Grok Build, Amp and Codex, the `isolation: "remote"`
   trap, and GitHub access problems on the service side.
+- [scripts/claude-cloud.sh](scripts/claude-cloud.sh) — starts a Claude Code
+  cloud session headlessly. Launches never use tmux.
 
 ## Cloud or local
 
