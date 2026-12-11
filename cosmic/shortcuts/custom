@@ -3,6 +3,9 @@
 // gonf owns the whole file, so add shortcuts here instead of in COSMIC Settings.
 {
     // Cheat sheet: a separate Ghostty process (not handed to a running
-    // instance), so it always gets its own window; sh expands $HOME.
-    (modifiers: [Super], key: "F1"): Spawn("sh -c 'exec ghostty --gtk-single-instance=false --title=\"COSMIC shortcuts\" -e hx \"$HOME/Notes/Linux-and-Unix-Tricks/COSMIC.md\"'"),
+    // instance), so it always gets its own window; sh expands $HOME. The
+    // org.buetow.CosmicCheatsheet app id is what the floating rule in
+    // cosmic/window_rules/tiling_exception_custom matches, so the popup
+    // floats even with auto-tiling on; the size is in terminal cells.
+    (modifiers: [Super], key: "F1"): Spawn("sh -c 'exec ghostty --gtk-single-instance=false --class=org.buetow.CosmicCheatsheet --title=\"COSMIC shortcuts\" --window-width=110 --window-height=45 -e hx \"$HOME/Notes/Linux-and-Unix-Tricks/COSMIC.md\"'"),
 }

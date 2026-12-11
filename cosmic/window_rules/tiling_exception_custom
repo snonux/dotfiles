@@ -1,0 +1,10 @@
+// COSMIC tiling exceptions: windows that always float, even on an
+// auto-tiled workspace. Merged with the system list in
+// /usr/share/cosmic/com.system76.CosmicSettings.WindowRules/v1/tiling_exception_defaults.
+// Installed by dotfiles home_cosmic; gonf owns the whole file, so add
+// exceptions here instead of in COSMIC Settings → Window management.
+[
+    // Super+F1 cheat sheet popup (its own app id, see cosmic/shortcuts/custom);
+    // ordinary Ghostty windows (com.mitchellh.ghostty) keep tiling.
+    (appid: "org.buetow.CosmicCheatsheet", titles: [".*"]),
+]
