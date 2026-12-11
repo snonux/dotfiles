@@ -49,6 +49,13 @@ G = ["ensure_selections_forward", "extend_to_file_end"]
 
 C-c = "yank_main_selection_to_clipboard"
 C-v = { b = "paste_clipboard_before", a = "paste_clipboard_after", r = ":clipboard-paste-replace" }
+
+# Lowercase stays on Helix's own register: y yanks, p pastes after the
+# selection. Uppercase uses the system clipboard (wl-copy/wl-paste here),
+# and P also pastes after, so case only changes the source. Clipboard
+# paste-before is still space+P and C-v b. P used to be local paste-before.
+Y = "yank_to_clipboard"
+P = "paste_clipboard_after"
 A-c = "toggle_comments" # Was originally C-c, so mapped to ALT now
 
 # Helix related helpers
@@ -76,11 +83,9 @@ C-g = { d = ":run-shell-command git diff", D = ":run-shell-command git difftool"
 C-l = { m = ":run-shell-command make", d = ":run-shell-command go-task dev", r = ":run-shell-command tmux new-window -n hx-go-task-run 'go-task run'" }
 
 [keys.normal.space]
-# Copy the selection(s) to the system clipboard. This overrides the stock
-# space+P (paste clipboard before); space+p still pastes, and C-v b pastes
-# before. Helix picks the clipboard tool on its own: wl-copy on Wayland
-# (GNOME), xclip/xsel on X11, pbcopy on macOS, OSC 52 as the last resort.
-P = "yank_to_clipboard"
+# space+y/Y/p/P stay at Helix's defaults: y and Y copy to the clipboard
+# (every selection, or the primary one), p and P paste it after and before.
+# Normal-mode Y and P are the shorter clipboard yank and paste.
 B = "file_picker_in_current_buffer_directory"
 Q = [ ":cd ~/QuickEdit",  "file_picker_in_current_directory" ]
 
@@ -89,7 +94,6 @@ Q = [ ":cd ~/QuickEdit",  "file_picker_in_current_directory" ]
 "}" = "goto_next_paragraph"
 n = ["extend_search_next", "merge_selections"]
 N = ["extend_search_prev", "merge_selections"]
-
-[keys.select.space]
-# Same as in normal mode: space+P copies the selection(s) to the clipboard.
-P = "yank_to_clipboard"
+# Same clipboard split as normal mode.
+Y = "yank_to_clipboard"
+P = "paste_clipboard_after"
