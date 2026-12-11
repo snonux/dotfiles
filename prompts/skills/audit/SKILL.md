@@ -25,6 +25,7 @@ Load the one that matches the task:
 
 ## Quick Reference
 
+- Never audit the excluded repos in [Next repo](references/next-repo.md), including any backup copy (name contains `.bak` or `backup`, any case)
 - `~/scripts/audit-due` lists due repos; `--json` for parsing, `--all` to include repos that are not due
 - Start tag: `git tag "audit/$(date +%F)"` on the current `HEAD`, local only, before any audit work
 - End tag: the same name moved to the post-fix `HEAD` and pushed, so the next run measures churn from the end of the fix cycle

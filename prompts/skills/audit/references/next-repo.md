@@ -13,7 +13,9 @@ recent audit marker is genuinely due and should stay due until the user either
 audits it or explicitly defers it.
 
 **Excluded repos (never audit):** `conf_private`, `libbpfgo`, `ds-sim`, `worktime`, `rexfiles` are
-permanently excluded from auditing. Filter them out of the due list in step 2
+permanently excluded from auditing. So is every backup copy: a repo whose
+name contains `.bak` or `backup`, in any letter case (`gt.bak`,
+`gunrunners.BAK`, `dtail-backup-20261118-211317`). Filter them out of the due list in step 2
 and never offer, audit, or defer-tag them — even if the user picks a slot they
 occupied. This list is user-maintained: add a repo here when the user says it
 should never be audited, and remove it if they retract the exclusion.
@@ -212,8 +214,8 @@ after its first proper audit instead (step 4 start tag; end marker via
 
 - **Always show the top 5 and let the user pick.** Never auto-audit; never
   bulk-defer. One explicit selection per repo.
-- **Never audit excluded repos.** `conf_private`, `libbpfgo`, `ds-sim`, `worktime`, `rexfiles` are
-  filtered out of the due list and out of the top 5; they are never audited,
+- **Never audit excluded repos.** `conf_private`, `libbpfgo`, `ds-sim`, `worktime`, `rexfiles`, and
+  any repo whose name contains `.bak` or `backup` (any case), are filtered out of the due list and out of the top 5; they are never audited,
   offered, or defer-tagged unless the user explicitly lifts the exclusion.
 - **One repo per audit pass.** Don't audit multiple repos in one session.
 - **Findings stay in the repo.** Create `ask` tasks inside the audited repo's
