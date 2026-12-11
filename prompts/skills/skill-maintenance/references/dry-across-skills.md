@@ -80,5 +80,12 @@ let them choose the owner. Criteria for the recommendation:
   `blog-writing-style/references/gemtext-conventions.md`.
   `gemtexter`'s compose-blog-post reference and `update-blog-post` link to it instead of restating
   the structure/TOC/links/images/format rules.
+- **Cloud agent delegation** → owned by `cloud-agents` (when work may leave
+  the laptop, the prompt, launch commands per harness). `agent-task-management`
+  7b keeps only the `ask`-specific worker rules, `auditing-code-quality`'s
+  `sub-agents.md` only the audit-specific ones; `audit`, `find-code-bugs`,
+  `blog-writing-style`, `work-on-tasks`, `tmux-agent-observer` and
+  `review-agent-effectiveness` link to it. `~/.claude/CLAUDE.md` points to it
+  by name, so a rename must update that file too.
 - **f3s host table** → owned by `f3s/SKILL.md`.
   `f3s/references/rocky-vm/overview.md` keeps only the rocky-VM-local view.

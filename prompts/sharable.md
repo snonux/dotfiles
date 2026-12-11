@@ -9,6 +9,7 @@
 ./skills/bash-best-practices
 ./skills/beyond-solid-principles
 ./skills/c-best-practices
+./skills/cloud-agents
 ./skills/commit-all-and-push
 ./skills/commit-skills
 ./skills/find-code-bugs

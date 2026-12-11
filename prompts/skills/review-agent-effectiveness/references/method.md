@@ -53,6 +53,13 @@ Read this at step 4 of the skill.
 - **A cursor session can be a worker.** Some top-level cursor sessions start
   with a worker or reviewer prompt because another agent launched them; the
   scan counts those as sub-agents ("top-level worker").
+- **Cloud agents are invisible to the scan.** Workers launched with
+  `claude --cloud`, `grok cloud send` or `amp -ox`
+  ([cloud-agents](../../cloud-agents/SKILL.md)) leave no local session log;
+  only the orchestrator's launch command and its follow-up reads show. Count
+  them from those commands, and do not read a drop in local sub-agents as less
+  delegation. Their transcripts stay with the service; the privacy rule keeps
+  this review local all the same.
 - **Error samples are capped at 40 per agent**, so sampled totals are a floor.
 - **Prompt checks see only the first 600 characters** of a worker prompt. "The
   prompt did not forbid it" cannot be concluded from the scan alone.

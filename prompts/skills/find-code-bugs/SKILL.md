@@ -23,6 +23,11 @@ description: "Systematically hunts defects in code (logic, concurrency, errors, 
 - Prefer reading real sources and running project checks (tests, linters, typecheck) when available.
 - Reuse check results already available for the same scope and revision. Rerun
   only after changes or when additional coverage would resolve a specific concern.
+- A large sweep may be split across sub-agents, as **cloud** agents by default
+  (shared rules: [cloud-agents](../cloud-agents/SKILL.md)). Brief them as an
+  audit pass ([auditing-code-quality's sub-agents.md](../auditing-code-quality/references/sub-agents.md)):
+  they only report findings; you confirm each one and file the `ask` tasks
+  locally.
 
 ### 2. Hunt method (pick what fits the stack)
 

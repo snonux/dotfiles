@@ -11,7 +11,8 @@ skills and tools so the next month goes better. Evidence first: every
 suggestion needs a number from the scan or a message the user typed.
 
 **Privacy:** session logs are private. Run everything on this machine. No
-cloud agents, no uploads, and no raw user text in any file inside a
+cloud agents (session logs are the "private data" case of
+[cloud-agents](../cloud-agents/SKILL.md#cloud-or-local)), no uploads, and no raw user text in any file inside a
 repository or in a commit message.
 
 ## Steps

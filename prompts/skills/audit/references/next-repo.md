@@ -148,8 +148,13 @@ the repo (including task creation, the `+audit` closure gate, and the final
 specialized sub-skills; the `audit-due` output already tells you which
 language-specific skills apply (e.g. for Go: `100-go-mistakes` +
 `go-best-practices`; for C: `c-best-practices`; for Bash: `bash-best-practices`).
-Prefer sub-agents so each audit pass has a fresh context, as
-`auditing-code-quality` directs.
+Prefer sub-agents so each audit pass has a fresh context, and prefer
+**cloud** agents for them: audit passes need only the pushed repository.
+`auditing-code-quality`'s [sub-agents reference](../../auditing-code-quality/references/sub-agents.md)
+says how to brief them and what stays local (the start tag, `ask` tasks, the
+gate and the tagging task); the general rules are in the shared
+[cloud-agents](../../cloud-agents/SKILL.md) skill. Before each launch say in
+one line whether it is a cloud or a local agent, and why if local.
 
 Because step 4 already stamped `$START_TAG`, **auditing-code-quality** must
 **not** stamp a second start tag — reuse the existing name and put the exact

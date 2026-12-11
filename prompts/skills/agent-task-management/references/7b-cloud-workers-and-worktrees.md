@@ -6,44 +6,16 @@ orchestration rules are in [7-orchestrating-task-batches.md](7-orchestrating-tas
 
 ## Cloud workers (preferred)
 
-If the harness offers cloud or remote agents (see the launch table below),
-the orchestrator **prefers** them: every delegated
-task runs as a cloud worker unless a rule below keeps it local. A project
-rule about cloud versus local agents (in CLAUDE.md or AGENTS.md, for
-instance) overrides this preference. The trade-off: cloud workers save
-local memory and CPU, but each one needs a pushed starting point and a
-fetch-and-verify round trip.
+The general rules live in the shared [cloud-agents](../../cloud-agents/SKILL.md)
+skill: when a task may run in the cloud and when it stays local, the
+one-line cloud/local notice before each launch, the self-contained prompt,
+and the launch commands per harness ([launch.md](../../cloud-agents/references/launch.md)).
+Following them, the orchestrator **prefers** cloud workers: every delegated
+task runs as a cloud worker unless one of those rules keeps it local. The
+trade-off: cloud workers save local memory and CPU, but each one needs a
+pushed starting point and a fetch-and-verify round trip.
 
-A cloud worker suits every task that needs nothing beyond the pushed
-repository. Keep a task local only when it needs root/sudo, kernel access,
-local hardware or devices, local-only toolchains or sibling checkouts, local
-services, or private data that must not leave the machine. Cloud workers also
-cannot start from unpushed local commits, so the base the task needs must
-already be on the remote, or pushing it must be allowed under the project's
-rules; a base that is unpushed and cannot be pushed keeps that task local.
-
-### Launching a cloud worker per harness
-
-Run the launch from the repository's checkout; the worker starts from the
-branch as pushed to GitHub. Verified 2026-12 (each opened and merged a PR):
-
-| Harness | Launch | Follow up |
-|---|---|---|
-| Claude Code | `claude --cloud "<prompt>"`: interactive only, so from a script start it in a detached tmux session (`tmux new-session -d -c <repo> 'claude --cloud "$(cat prompt.txt)"'`) and read the session URL from the pane | `claude --teleport <session>`; `claude -p "<msg>" --cloud <session>` |
-| Grok Build | `grok cloud send -m "<prompt>" --format json` (`--push` if origin lacks the branch); the folder must be trusted by grok | `grok cloud get <bc-id>`; `grok cloud transcript <bc-id> --stdout` |
-| Amp | `amp -ox "<prompt>" --project <owner>/<repo>`: returns at once with the thread URL, the orb runs async; the repo must be an Amp project (`amp projects create <repo-url>`) | `amp threads markdown <T-id>` |
-| Codex | `codex exec --cloud --env <ENV_ID> "<prompt>"` needs a paid ChatGPT plan; on the free plan it fails with gRPC code 7, so Codex workers stay local | |
-
-Claude Code's Agent tool `isolation: "remote"` is **not** a cloud worker in
-every build: it has silently run on the local machine. Use `claude --cloud`
-instead, or ask any cloud worker to include `uname -n` in its report and
-treat a local hostname as a local run.
-
-A worker that cannot push, open or merge a PR usually lacks GitHub access on
-the service side, not in the repo: the service's GitHub App must be
-*installed* (not only authorized) with access to the repository, and the
-service account must have GitHub connected (Grok: grok.com dashboard,
-Integrations).
+What follows is specific to task workers.
 
 A cloud worker cannot reach `ask`, so the orchestrator adapts the worker prompt:
 
@@ -62,7 +34,8 @@ worker's summary with `ask annotate`, runs any checks that need the local
 machine, merges, and continues with the normal review and completion steps.
 The memory guard does not apply to cloud workers (they use no local memory),
 but an explicit concurrency limit still counts them. If cloud agents are
-unavailable or fail, fall back to local workers without asking, and say so.
+unavailable or fail, fall back to local workers as
+[cloud-agents](../../cloud-agents/SKILL.md#say-which-before-each-launch) says.
 
 ## Worktree and merged-branch cleanup
 
@@ -89,9 +62,9 @@ git branch -d <b>                         # -D only under the squash rule above
 git push origin --delete <b>              # the remote branch, if one was pushed
 ```
 
-When merging through a PR, use `gh pr merge --squash --delete-branch` (and
-tell cloud workers that merge their own PR to do the same) so the remote
-branch goes with the merge. A worktree with uncommitted changes, or a branch
+When merging through a PR, follow
+[launch.md](../../cloud-agents/references/launch.md#github-access)
+(`--squash --delete-branch`). A worktree with uncommitted changes, or a branch
 that is not merged, is unfinished work: leave it and list it in the final
 report for the user to decide. Never use `--force` on worktrees or pushes.
 List the deleted branches in the final report.

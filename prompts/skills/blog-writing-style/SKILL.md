@@ -149,6 +149,7 @@ When asked to audit the whole blog for AI-sounding text:
 3. Treat posts before Dec 2022 as human by definition. Only flag later insertions there; `git log -p` shows them. The oldest ~35 posts came back clean in 2026.
 4. Expect the heaviest findings in the SRE series (2023-2026), the f3s series, "Random Weird Things" list posts, release notes, and DRAFT files.
 5. Apply proposals per batch (one worker per proposals file), edit the `.gmi.tpl` sources only, and leave committing to the user unless they say otherwise. The user reviews the diff by hand.
+6. Run the reviewers and apply workers as **cloud** agents by default ([cloud-agents](../cloud-agents/SKILL.md)): the sources are pushed to `snonux/foo.zone`, branch `content-gemtext` (checkout `~/git/foo.zone-content/gemtext`). Paste each its file list; point it at this skill in `https://github.com/snonux/dotfiles/tree/master/prompts/skills/blog-writing-style/`. Cloud reviewers return proposals in their report instead of a scratchpad file; cloud apply workers commit on their own branch, never `content-gemtext`, and the user reviews that branch's diff. Unpushed local edits keep the batch local.
 
 ### 10. Related Skills
 

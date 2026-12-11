@@ -29,6 +29,7 @@ everything first spends several thousand words before reading any code.
 | Pass C, type or interface design in scope | [solid-principles](../solid-principles/SKILL.md), read directly (explicit-only skill) |
 | Pass C, test quality | [references/metrics.md](references/metrics.md) §3 |
 | Pass C, repository declutter | [references/declutter.md](references/declutter.md) |
+| Running a pass in a sub-agent (cloud or local) | [references/sub-agents.md](references/sub-agents.md) |
 | Writing the report (§3) | the rest of [references/report.md](references/report.md) |
 | Creating tasks (§4) | [references/tasks.md](references/tasks.md) §4, and agent-task-management's [1-create-task.md](../agent-task-management/references/1-create-task.md) for `ask` syntax |
 | Close-out (§5–6) | [references/tasks.md](references/tasks.md) §5–6 and [audit tagging](../audit/references/tagging.md) |
@@ -152,9 +153,8 @@ Then work through these five sub-steps in order:
    advisory observation. Skip this step when the audit scope is a single
    module.
 
-For large scopes, sub-agents may review distinct modules or risks. Give them
-the shared rules, existing findings and check results, and the §5–6 ownership
-constraint. Avoid assigning overlapping full audits solely by skill name.
+For large scopes, sub-agents may review distinct modules or risks, as cloud
+agents by default: [references/sub-agents.md](references/sub-agents.md).
 
 ### 3. Produce a Unified Report
 

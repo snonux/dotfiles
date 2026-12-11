@@ -108,7 +108,7 @@ finding with two checks:
   `gremlins unleash` from the module root and check `gremlins unleash --help`
   for how to limit it to one package). It reports each mutant as KILLED,
   LIVED, or NOT COVERED. Mutation runs are slow and need only the pushed repo,
-  so a cloud sub-agent can run them.
+  so a cloud sub-agent can run them ([sub-agents.md](sub-agents.md)).
 
 A surviving (LIVED) or uncovered mutant in code whose failure matters counts
 as evidence under the shared rules: the consequence is that a regression in

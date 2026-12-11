@@ -131,6 +131,14 @@ panes and count tasks in each pane's project. With the `ask` CLI
 `ask list due-window:24.months` (the plain list hides later-due tasks) and
 `ask completed since:today`.
 
+## Cloud agents
+
+A cloud agent ([cloud-agents](../cloud-agents/SKILL.md)) has no pane in this
+session; a `claude --cloud` launched from a script sits in its own detached
+tmux session. When asked to watch one, read its status with the follow-up
+commands in [launch.md](../cloud-agents/references/launch.md) and report it
+with the panes. Do not answer for it: its questions go to the user.
+
 ## Limits
 
 Do not kill processes, edit files in the other agents' worktrees, or restart

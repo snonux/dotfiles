@@ -19,7 +19,10 @@ project's** tasks, one after another, until none is left that you can do.
   the user asks.
 
 A concurrency limit stated with the parameters ("at most 2 agents",
-"sequentially") always wins over the parallel default.
+"sequentially") always wins over the parallel default. So does a stated
+cloud/local choice ("local only", "cloud only") over the cloud-first default
+of [cloud-agents](../cloud-agents/SKILL.md); "cloud only" still keeps a task
+local when that skill's rules say it cannot leave the machine, and says so.
 
 **Examples:** `$work-on-tasks`, `$work-on-tasks highest-impact`,
 `$work-on-tasks priority 5`, `$work-on-tasks review=batch`
