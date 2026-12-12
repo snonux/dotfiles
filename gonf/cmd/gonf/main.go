@@ -59,7 +59,8 @@ func registerTasks() {
 		"home_vale",
 	)
 	// home_term is the web terminal container. Its shell is fish. Desktop
-	// and earth-only tasks stay on the home aggregate.
+	// and earth-only tasks stay on the home aggregate. home_aerc_term is
+	// the container's Proton Bridge account; home_aerc stays on earth.
 	AggregateTasks("home_term", "Install unprivileged home configuration for the web terminal",
 		"home_bash",
 		"home_fish",
@@ -79,5 +80,6 @@ func registerTasks() {
 		"home_tmux",
 		"home_vale",
 		"home_notes",
+		"home_aerc_term",
 	)
 }

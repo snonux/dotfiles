@@ -170,6 +170,7 @@ var homeTermTasks = []string{
 	"home_tmux",
 	"home_vale",
 	"home_notes",
+	"home_aerc_term",
 }
 
 func checkHomeTermPlan(t *testing.T) {
@@ -192,9 +193,10 @@ func checkHomeTermPlan(t *testing.T) {
 		}
 	}
 	// home_sway and home_aerc stand in for the desktop and earth-only tasks
-	// this aggregate must not run. Their paths are not produced by the
-	// included tasks, so a hit means one of them was added.
-	for _, part := range []string{"/.config/sway/", "/.config/aerc"} {
+	// this aggregate must not run. home_aerc_term does install ~/.config/aerc
+	// for the container, so the earth-only signal is the laptop tunnel and
+	// the disabled local Bridge autostart, which that task does not install.
+	for _, part := range []string{"/.config/sway/", "protonbridge-k3s-tunnel.service", "Proton Mail Bridge.desktop"} {
 		if planPathContains(got, part) {
 			t.Errorf("home_term includes excluded path %s", part)
 		}

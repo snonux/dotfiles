@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"git.buetow.org/gonf/api"
@@ -96,4 +98,69 @@ func TestAercDeployment(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The container account dials loopback and reads the mounted Bridge
+// password. It does not install earth's tunnel or its password file.
+func TestAercTermUsesMountedPassword(t *testing.T) {
+	if os.Getenv("GONF_TEST_AERC_TERM") != "1" {
+		output, err := runIsolated(t, "TestAercTermUsesMountedPassword", "GONF_TEST_AERC_TERM=1")
+		if err != nil {
+			t.Fatalf("aerc term plan failed: %v\n%s", err, output)
+		}
+		return
+	}
+	registerTasks()
+	ops, err := api.RecordPlanTo("aerc-term-test", plan.NewMemoryStore(), "home_aerc_term")
+	if err != nil {
+		t.Fatal(err)
+	}
+	accounts := accountsConf(t, ops)
+	for _, want := range []string{
+		"127.0.0.1:1143",
+		"127.0.0.1:1025",
+		"cat /run/secrets/protonbridge/password",
+	} {
+		if !strings.Contains(accounts, want) {
+			t.Errorf("accounts.conf missing %s", want)
+		}
+	}
+	if strings.Contains(accounts, "protonbridge-password") {
+		t.Error("accounts.conf points at the earth password file")
+	}
+}
+
+func accountsConf(t *testing.T, ops []plan.Op) string {
+	t.Helper()
+	for _, op := range ops {
+		if strings.Contains(op.Path, "protonbridge-k3s-tunnel") ||
+			strings.Contains(op.Path, "Proton Mail Bridge.desktop") ||
+			strings.HasSuffix(op.Path, "/.protonbridge") {
+			t.Fatalf("term aerc includes an earth-only path: %s", op.Path)
+		}
+		if !strings.HasSuffix(op.Path, "/.config/aerc/accounts.conf") {
+			continue
+		}
+		return string(fileBytes(t, op))
+	}
+	t.Fatal("term aerc plan has no accounts.conf")
+	return ""
+}
+
+func fileBytes(t *testing.T, op plan.Op) []byte {
+	t.Helper()
+	var b64 string
+	switch file := op.Payload.(type) {
+	case plan.FilePayload:
+		b64 = file.ContentB64
+	case *plan.FilePayload:
+		b64 = file.ContentB64
+	default:
+		t.Fatalf("accounts.conf payload %T", op.Payload)
+	}
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }

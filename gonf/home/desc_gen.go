@@ -6,6 +6,10 @@ func (HomeTasks) DescAerc() string {
 	return "Installs aerc's connection to Proton Bridge in k3s (Linux, earth)"
 }
 
+func (HomeTasks) DescAercTerm() string {
+	return "Installs aerc's Proton Bridge account in the web terminal"
+}
+
 func (HomeTasks) DescAgents() string { return "Installs agent command/skill symlinks" }
 
 func (HomeTasks) DescBash() string { return "Installs bash configuration symlinks" }
