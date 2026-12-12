@@ -7,6 +7,26 @@ dependencies inline during creation with `depends:<id>,...`.
 ## Rules for new tasks
 
 - **When creating a new task, always check whether the new task depends on other (existing) tasks.** If it does, add those dependencies inline with `depends:<id>,...` while creating the task.
+- **Shape and order tasks for parallel work.** When you create several
+  tasks (or one next to open ones), plan them as a graph, not a list, so
+  independent workers (cloud workers especially) can run side by side:
+  - Add `depends:` only for a real ordering need (one task needs the
+    other's code, decision or result), never just because you thought of
+    it second. A false dependency serializes work for nothing.
+  - Split so the parts touch different files or packages; two tasks that
+    edit the same files must run one after the other (`7-orchestrating-task-batches.md`),
+    so merge them into one task or say in the later one which file it
+    shares.
+  - Pull the long pole forward: a task that blocks many others, needs a
+    human decision, or runs long (a lab run, a candidate build) comes first,
+    and independent quick tasks fill the wait. Split a human decision out
+    of an implementation task so the parts that need no decision can start.
+  - Split a long, sequential piece only where the cut lets something else
+    start earlier (e.g. reuse an unchanged artifact, build what does not
+    depend on the open change).
+  - After creating, check the shape: `ask ready` should show every task that
+    can start now. If it lists one task while several are independent,
+    remove the false dependencies.
 - **Create tasks in smaller chunks that fit into the context window.** Break work into multiple tasks so that each task's scope, description, and required context (refs, files, docs) can fit in one context window when the agent works on it with a fresh context. Do not create single tasks that would require more context than available.
 - Give each task one observable outcome and the smallest credible verification
   for that outcome. Split a broad implementation from its final multi-platform

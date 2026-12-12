@@ -24,7 +24,7 @@ so sub-agents do not need to load this skill.
 |---|---|
 | Unsure about an `ask` command or filter | [00-cli.md](references/00-cli.md) |
 | A task is missing, or you work in a subdirectory or another project | [00-project-scope.md](references/00-project-scope.md) |
-| Creating tasks | [1-create-task.md](references/1-create-task.md) |
+| Creating tasks (incl. ordering them for parallel work) | [1-create-task.md](references/1-create-task.md) |
 | Closing a code-audit batch outside auditing-code-quality | [1a-audit-task-batches.md](references/1a-audit-task-batches.md) |
 | A worker-card rule is unclear (scope, red first, glossary) | [2-start-task.md](references/2-start-task.md) |
 | Completion criteria, commit message template | [3-complete-task.md](references/3-complete-task.md) |
