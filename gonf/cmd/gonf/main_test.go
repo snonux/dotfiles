@@ -31,6 +31,19 @@ func TestHomeAndUploadPlans(t *testing.T) {
 	}
 }
 
+// TestHomeTermPlan pins the web-terminal aggregate to the shell and tool
+// tasks it lists. Desktop and earth-only tasks stay out of that plan.
+func TestHomeTermPlan(t *testing.T) {
+	if os.Getenv("GONF_TEST_HOME_TERM") == "1" {
+		checkHomeTermPlan(t)
+		return
+	}
+	output, err := runIsolated(t, "TestHomeTermPlan", "GONF_TEST_HOME_TERM=1")
+	if err != nil {
+		t.Fatalf("home_term plan assertions failed: %v\n%s", err, output)
+	}
+}
+
 func TestHomeCLIPrivilege(t *testing.T) {
 	if task := os.Getenv("GONF_TEST_CLI_TASK"); task != "" {
 		if task == "privilege_probe" {
@@ -86,10 +99,11 @@ func checkHomeAndUploadPlans(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The aggregate must contain every registered home task except the
-	// explicitly separate upload task and compatibility aliases.
+	// explicitly separate upload task, the web-terminal aggregate, and
+	// compatibility aliases.
 	var members []string
 	for _, task := range api.Tasks() {
-		if strings.HasPrefix(task.Name, "home_") && task.AliasOf == "" && task.Name != "home_goprecords_upload" {
+		if strings.HasPrefix(task.Name, "home_") && task.AliasOf == "" && task.Name != "home_goprecords_upload" && task.Name != "home_term" {
 			members = append(members, task.Name)
 		}
 	}
@@ -133,6 +147,77 @@ func checkHomeAndUploadPlans(t *testing.T) {
 	if !hasPlanPath(upload, "/.local/bin/goprecords-upload-client.sh") {
 		t.Error("upload omits its unprivileged client")
 	}
+}
+
+// homeTermTasks is the web terminal's membership: the fish shell and the
+// tools that container uses. Desktop and earth-only tasks are not members.
+var homeTermTasks = []string{
+	"home_bash",
+	"home_fish",
+	"home_fish_completions",
+	"home_gitconfig",
+	"home_gitsyncer",
+	"home_helix",
+	"home_hexai",
+	"home_ghostty",
+	"home_lazygit",
+	"home_opencode",
+	"home_scripts",
+	"home_signature",
+	"home_ssh",
+	"home_taskwarrior",
+	"home_timesamurai",
+	"home_tmux",
+	"home_vale",
+	"home_notes",
+}
+
+func checkHomeTermPlan(t *testing.T) {
+	registerTasks()
+
+	got, err := api.RecordPlanTo("home-term-test", plan.NewMemoryStore(), "home_term")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := api.RecordPlanTo("home-term-test", plan.NewMemoryStore(), homeTermTasks...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Error("home_term aggregate does not match its listed tasks")
+	}
+	for _, suffix := range []string{"/.bashrc", "/.config/fish/conf.d", "/.config/tmux"} {
+		if !hasPlanPath(got, suffix) {
+			t.Errorf("home_term omits resource ending %s", suffix)
+		}
+	}
+	// home_sway and home_aerc stand in for the desktop and earth-only tasks
+	// this aggregate must not run. Their paths are not produced by the
+	// included tasks, so a hit means one of them was added.
+	for _, part := range []string{"/.config/sway/", "/.config/aerc"} {
+		if planPathContains(got, part) {
+			t.Errorf("home_term includes excluded path %s", part)
+		}
+	}
+	for _, excluded := range []string{"home_sway", "home_aerc"} {
+		extraTasks := append(append([]string{}, homeTermTasks...), excluded)
+		extra, err := api.RecordPlanTo("home-term-test", plan.NewMemoryStore(), extraTasks...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if reflect.DeepEqual(got, extra) {
+			t.Errorf("home_term plan matches a plan that includes %s", excluded)
+		}
+	}
+}
+
+func planPathContains(ops []plan.Op, part string) bool {
+	for _, op := range ops {
+		if strings.Contains(op.Path, part) {
+			return true
+		}
+	}
+	return false
 }
 
 func hasPlanPath(ops []plan.Op, suffix string) bool {

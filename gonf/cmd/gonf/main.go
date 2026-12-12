@@ -58,4 +58,26 @@ func registerTasks() {
 		"home_tmux",
 		"home_vale",
 	)
+	// home_term is the web terminal container. Its shell is fish. Desktop
+	// and earth-only tasks stay on the home aggregate.
+	AggregateTasks("home_term", "Install unprivileged home configuration for the web terminal",
+		"home_bash",
+		"home_fish",
+		"home_fish_completions",
+		"home_gitconfig",
+		"home_gitsyncer",
+		"home_helix",
+		"home_hexai",
+		"home_ghostty",
+		"home_lazygit",
+		"home_opencode",
+		"home_scripts",
+		"home_signature",
+		"home_ssh",
+		"home_taskwarrior",
+		"home_timesamurai",
+		"home_tmux",
+		"home_vale",
+		"home_notes",
+	)
 }
