@@ -18,7 +18,8 @@ Run this project's tasks until none is left.
 6. Merge the worker's branch, delete it everywhere (`7b`).
    `ask done <id> "<summary>"`.
 7. Print `Status: <n> done, <n> running, <n> parked, <n> ready`,
-   at least every 30 minutes while workers run.
+   at least every 30 minutes while workers run; every 10 minutes while a
+   cloud worker runs, with what it is doing now (`cloud-agents`).
 8. Task needs a human: `ask park <id> "<question>"`, take the next. Stop
    when every remaining task is parked or waits on one.
 9. End: remove merged worktrees; report done, parked, unpushed.

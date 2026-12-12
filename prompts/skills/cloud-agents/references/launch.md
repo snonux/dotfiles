@@ -10,7 +10,7 @@ workspace and holds nothing, since the agent runs remotely). Verified 2026-12 (e
 
 | Harness | Launch | Follow up |
 |---|---|---|
-| Claude Code | `scripts/claude-cloud.sh <prompt-file> [repo-dir]` (prints `session_id<TAB>url`): it runs `claude --cloud` in a hidden pseudo-terminal, because `--cloud` refuses `--print` but exits by itself once the session exists. The folder must already be trusted by claude | `claude -p "<msg>" --cloud <session>`; `claude --teleport <session>`; progress shows on GitHub (`gh pr list`) |
+| Claude Code | `scripts/claude-cloud.sh <prompt-file> [repo-dir]` (prints `session_id<TAB>url`): it runs `claude --cloud` in a hidden pseudo-terminal, because `--cloud` refuses `--print` but exits by itself once the session exists. The folder must already be trusted by claude | `claude -p "<msg>" --cloud <session>`; `scripts/claude-cloud-peek.py <session>` (state, branch, last actions; read-only); `claude --teleport <session>`; progress shows on GitHub (`gh pr list`) |
 | Grok Build | `grok cloud send -m "<prompt>" --format json` (`--push` if origin lacks the branch); the folder must be trusted by grok | `grok cloud get <bc-id>`; `grok cloud transcript <bc-id> --stdout` |
 | Amp | `amp -ox "<prompt>" --project <owner>/<repo>`: returns at once with the thread URL, the orb runs async; the repo must be an Amp project (`amp projects create <repo-url>`) | `amp threads markdown <T-id>` |
 | Codex | `codex exec --cloud --env <ENV_ID> "<prompt>"` needs a paid ChatGPT plan; on the free plan it fails with gRPC code 7, so Codex agents stay local | |

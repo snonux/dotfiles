@@ -70,24 +70,30 @@ A cloud agent knows only its prompt and the pushed repository. Give it:
 4. a final summary of what it did, how it proved it (commands and output),
    what is left open, and the output of `uname -n` so a silent local run shows.
 
-## While it runs: status at least every 30 minutes
+## While it runs: status every 10 minutes
 
-The local main agent reports progress to the user **at least every 30
-minutes** until every cloud agent it launched has returned, also when nothing
-changed (a cloud agent is invisible on the laptop, so silence looks like a
-hang).
+The local main agent reports progress to the user **every 10 minutes** until
+every cloud agent it launched has returned, also when nothing changed (a
+cloud agent is invisible on the laptop, so silence looks like a hang).
 
-- Keep a wake-up timer: a background wait that ends after at most 30 minutes,
-  for example the report-branch poll loop capped with `timeout 1800`, or a
-  plain background `sleep 1800`. Never a tmux window. Each time it ends,
+- Keep a wake-up timer: a background wait that ends after at most 10 minutes,
+  for example the report-branch poll loop capped with `timeout 600`, or a
+  plain background `sleep 600`. Never a tmux window. Each time it ends,
   check, report, and start it again.
-- Check each agent with its follow-up command from
-  [launch.md](references/launch.md): its branch or PR on GitHub
-  (`git ls-remote`, `gh pr list`), `grok cloud get <id>`,
-  `amp threads markdown <T-id>`.
-- Report one line per agent: name, harness, state (running, branch pushed,
-  PR open, merged, failed, silent), what changed since the last report, and
-  its session or PR URL.
+- Look into each agent's console, not only its branch: say what it is
+  doing right now (the file it edits, the test it runs, red/green, mutants),
+  from its latest actions.
+  - Claude Code: `scripts/claude-cloud-peek.py [-n N] <session_id>...`
+    prints the session's state, current branch and its last N actions
+    (tool calls and text), read-only, using the user's own Claude login
+    (it never prints the token).
+  - Other harnesses: their follow-up command from
+    [launch.md](references/launch.md) (`grok cloud get <id>`,
+    `amp threads markdown <T-id>`), plus the branch or PR on GitHub
+    (`git ls-remote`, `gh pr list`).
+- Report per agent: name, harness, state (running, branch pushed, PR open,
+  merged, failed, silent), what it is doing now and what changed since the
+  last report, and its session or PR URL.
 - No visible change for two reports in a row: send it a follow-up asking for
   its status. Still nothing by the next report: call it stalled and relaunch
   it or fall back to a local agent, saying so.
