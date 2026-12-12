@@ -12,13 +12,27 @@ worktree and merged-branch cleanup are in [7b-cloud-workers-and-worktrees.md](7b
 ## Parallelism policy
 
 Parallel tasks and parallel sub-agents are allowed **by default, with no fixed
-cap**: run as many workers at once as is useful. Two things limit that:
+cap**: run as many workers at once as is useful. Maximize parallel **cloud**
+workers: when the harness offers cloud agents, launch one cloud worker per
+non-conflicting started or ready task **in a single wave**, instead of
+trickling launches one at a time. Cloud workers use no laptop memory or CPU,
+so nothing on the local machine caps how many run at once. Only three things
+hold the wave back:
 
 1. **An explicit limit always wins.** If the user, the slash command, or the
    task itself states a limit ("at most 2 agents", "one at a time",
    "sequentially", "no parallel work"), follow it exactly and skip the rest of
    this policy that would exceed it.
-2. **The memory guard** below, which protects the machine, not the task list.
+2. **The conflict rules** below: tasks that depend on each other or touch the
+   same files, area, or resource run one after the other (or in isolated
+   worktrees), not in the same wave.
+3. **The cloud-or-local rules** of [cloud-agents](../../cloud-agents/SKILL.md):
+   a task that needs the laptop (root, local services, `ask` itself, private
+   data, a repo with no remote, unpushed commits) stays local and falls under
+   the memory guard below.
+
+Launch the local remainder as its own, smaller wave under the memory guard;
+never hold cloud-ready tasks back waiting for local slots.
 
 Several tasks may be started (in progress) at the same time, one per parallel
 worker. Multiple started tasks are therefore a normal state, not an error.
@@ -83,23 +97,29 @@ time in the orchestrator's own context.
   them finish. Never kill user processes, and never stop a worker mid-edit
   to free memory.
 
-Cloud workers use no local memory, so the guard does not apply to them, and
-they are preferred over local workers whenever the harness offers them and
-the task suits one
+Cloud workers use no local memory, so the guard does not apply to them and
+never limits how many run at once; they are preferred over
+local workers whenever the harness offers them and the task suits one
 ([7b-cloud-workers-and-worktrees.md](7b-cloud-workers-and-worktrees.md)).
+When in doubt about how many cloud workers to launch, launch more: an idle
+cloud slot costs nothing, while a task waiting in `ready` costs wall-clock
+time.
 
 ## Selecting work
 
 At the start and after every completed task, in this order:
 
-1. Run `ask list start.any:`. **Resume all already-started tasks first** (in
-   parallel, subject to the memory guard and the conflict rules above) before
-   selecting anything new. Recovering a started task follows
+1. Run `ask list start.any:`. **Resume all already-started tasks first** — as
+   one wave of cloud workers, all launched together (plus local workers for
+   any that must stay local, subject to the memory guard and the conflict
+   rules) — before selecting anything new. Recovering a started task follows
    [6-recover-stalled-task.md](6-recover-stalled-task.md).
-2. Only for the remaining free slots, select new tasks from `ask ready`, ordered
-   by priority, then urgency, skipping tasks that conflict with anything already
-   running. Run `ask start <id>` for each task as its worker begins.
-3. When all started tasks are resumed and nothing more can be safely launched,
+2. Then launch cloud workers for **every** remaining non-conflicting task in
+   `ask ready` at once, ordered by priority, then urgency, skipping only tasks
+   that conflict with anything already running. There are no "free slots" for
+   cloud workers: slot-filling applies only to the local remainder under the
+   memory guard. Run `ask start <id>` for each task as its worker begins.
+3. When every non-conflicting task has a worker (or is parked or blocked),
    wait for a worker to finish, then repeat.
 
 Start new work in a fresh context to prevent implementation context from

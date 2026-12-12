@@ -5,13 +5,16 @@ Run this project's tasks until none is left.
 1. `ask list start.any:`, resume started tasks first
    (`6-recover-stalled-task.md`). `ask ready | head`.
 2. A single task, or no sub-agent tool: do it yourself with
-   `card-worker.md`. Otherwise one worker per task, never two on one
-   file or resource. Prefer cloud workers
-   (`7b-cloud-workers-and-worktrees.md`).
+   `card-worker.md`. Otherwise launch the **biggest wave you can**:
+   one **cloud** worker per non-conflicting ready or started task,
+   all in parallel (`7b-cloud-workers-and-worktrees.md`), never two
+   on one file or resource. Cloud workers bypass the memory guard;
+   keep local only tasks that must stay local.
 3. `ask start <id>`. Worker prompt: task ID, summary, project root,
    worktree or not, `card-worker.md` pasted.
-4. Before local launches: `MemAvailable` ≥ 2 GiB and 15% of
-   total. Launch one or two, re-measure.
+4. Local launches only (fallback for tasks that must stay local):
+   `MemAvailable` ≥ 2 GiB and 15% of total. Launch one or two,
+   re-measure.
 5. Work committed: reviewer gets task ID, base commit, round number,
    `card-reviewer.md` pasted. No sub-agents: apply it yourself.
    Fix BLOCKING findings; two rounds maximum.

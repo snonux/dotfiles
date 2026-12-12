@@ -15,6 +15,13 @@ task runs as a cloud worker unless one of those rules keeps it local. The
 trade-off: cloud workers save local memory and CPU, but each one needs a
 pushed starting point and a fetch-and-verify round trip.
 
+Launch the whole wave: one cloud worker per non-conflicting started or ready
+task, all launched in parallel, instead of one at a time or slot by slot.
+The memory guard never limits cloud workers and nothing on the laptop caps
+their count, so the wave size is decided only by the task list (conflicts,
+dependencies, an explicit limit) — not by the machine. Only the tasks that
+must stay local take the slot-based local path.
+
 What follows is specific to task workers.
 
 A cloud worker cannot reach `ask`, so the orchestrator adapts the worker prompt:
