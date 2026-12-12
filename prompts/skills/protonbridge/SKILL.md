@@ -23,13 +23,13 @@ Never print the Bridge-generated password, and never commit it.
 Load the one that matches the task:
 
 - [IMAP access](references/imap.md) — reading mail with Python `imaplib`: loading `~/.protonbridge`, connecting with STARTTLS (not `IMAP4_SSL`), listing folders, searching, fetching without marking as read, a one-shot shell helper, IMAP troubleshooting
-- [aerc and the tunnel](references/aerc.md) — the path from aerc to the Bridge pod: architecture, canonical files, the f3s Argo CD deployment, bootstrap order, the expected aerc account, starting and inspecting the `protonbridge-k3s-tunnel` service, end-to-end health check, recreating the tunnel, refreshing credentials and the pinned certificate, troubleshooting order
+- [aerc and the tunnel](references/aerc.md) — the path from aerc to the Bridge pod: architecture, canonical files, the f3s Argo CD deployment, bootstrap order, the web terminal's loopback relay, the expected aerc account, starting and inspecting the `protonbridge-k3s-tunnel` service, end-to-end health check, recreating the tunnel, refreshing credentials and the pinned certificate, troubleshooting order
 - [Backup](references/backup.md) — exporting every mailbox to `.eml` files with `scripts/export_mailboxes.py`: sizing the job, running it in the background, the resulting layout and manifests, resuming, the wedged port-forward on large messages, verifying the result
 
 ## Quick Reference
 
 - Load credentials in a shell: `set -a; . ~/.protonbridge; set +a` (the file uses command substitution, so a plain `KEY=VALUE` parser will not get the password)
-- The password lives in one place only: `~/.config/aerc/protonbridge-password` (mode `0600`); refreshing it is in the aerc reference
+- On earth the password file is `~/.config/aerc/protonbridge-password` (mode `0600`). The same Bridge-generated password is also foostore `Infra/protonbridge-password` and Secret `term-protonbridge` for the web terminal. Refreshing it is in the aerc reference. Never print it.
 - `Connection refused` on 1143 means the tunnel is down: see the aerc reference
 - `no such user` right after a Bridge pod restart usually clears by itself within a few minutes
 - Cluster access, Argo CD and node problems: the f3s k3s area index in the IQ database, `~/git/iq/topics/infra/f3s/k3s.md` (load it through the [iq skill](../iq/SKILL.md))

@@ -21,6 +21,8 @@ Proton Bridge pod in f3s k3s
 
 The port-forward is preferable to a fixed NodePort address because Kubernetes
 selects the healthy pod and the setup survives r0/r1/r2 placement changes.
+This is the earth path. The web terminal has no port-forward; see
+[Web terminal](#web-terminal).
 
 ## Canonical files
 
@@ -50,6 +52,8 @@ redeploy rather than editing only the installed copies.
 
 The Bridge-generated password remains local and is never packaged into a
 gonf plan. Gonf preserves its content and enforces mode 0600 if it exists.
+`home_aerc` is not the web-terminal account. That is `home_aerc_term`, and
+it does not run on earth.
 The pinned public certificate is versioned in
 `aerc/protonbridge-ca-bundle.pem`; update this source after a verified
 certificate rotation so future deployments retain the new pin.
@@ -129,10 +133,47 @@ When recreating the setup on `earth`:
 
 Do not continue to a later layer when an earlier one is unhealthy.
 
+## Web terminal
+
+The term pod (`app: term` in `services`) has no `kubectl` port-forward. The
+Bridge certificate still names only `127.0.0.1`, so aerc keeps those loopback
+URLs. A sidecar `protonbridge-relay` in the same pod listens on
+`127.0.0.1:1143` and `127.0.0.1:1025` and forwards to
+`protonbridge.services.svc.cluster.local` on the Service ports (1143 and
+1025, which land on pod ports 143 and 25). The services NetworkPolicy
+`protonbridge-nodeport` admits `podSelector` `app: term` to those pod ports.
+Do not switch the account to `imap+insecure` or `smtp+insecure`.
+
+`home_aerc_term` lives in the dotfiles `home_term` aggregate, not in `home`.
+Its body runs only when `/run/secrets/protonbridge/password` exists, so a
+laptop apply installs nothing and `home_aerc` stays as it is. The recipe is
+`gonf/home/aerc_term.go`. The account source is `aerc/accounts-term.conf`.
+It installs the same certificate bundle and the same `~/bin/aerc` wrapper.
+It does not install the tunnel unit, `~/.protonbridge`, or the disabled
+desktop file.
+
+| Purpose | Where |
+|---|---|
+| aerc account | `~/.config/aerc/accounts.conf`, from `aerc/accounts-term.conf` |
+| Bridge password | Secret `term-protonbridge`, key `password`, mounted read-only at `/run/secrets/protonbridge/password` (mode 0444 so uid 1000 can read a root-owned file). A copy is foostore `Infra/protonbridge-password` (user `mail@paul.buetow.org`). Not in the image or in git. |
+| Pinned certificate and wrapper | same files as earth: `protonbridge-ca-bundle.pem` and `~/bin/aerc` |
+| Relay | chart container `protonbridge-relay` in `conf/f3s/term/helm-chart` |
+| Admission | `protonbridge-nodeport` in `conf/f3s/network-policies/namespaces/services/policies.yaml` |
+
+The credential commands are `cat /run/secrets/protonbridge/password`. The
+account is otherwise the earth account: `mail%40paul.buetow.org`, STARTTLS
+to `127.0.0.1:1143` and `127.0.0.1:1025`, default `INBOX`, copy to `Sent`.
+
+Inside the pod, check TLS with the pinned bundle, then IMAP login and the
+INBOX count, then SMTP AUTH. Send nothing. `~/bin/aerc` must come before
+`/usr/bin/aerc` (fish adds `~/bin` via `fish_user_paths`). Starting `aerc`
+inside `tmux` is the last check. Read the password only inside the test
+process.
+
 ## Expected aerc account
 
-The account uses STARTTLS through localhost and obtains the password through a
-credential command:
+On earth the account uses STARTTLS through localhost and obtains the password
+through a credential command:
 
 ```ini
 [paul]
