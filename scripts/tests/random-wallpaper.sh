@@ -38,22 +38,42 @@ setup_home() {
     mkdir -p "$home/$WALLPAPER_REL" \
         "$home/.local/share/wallpapers" \
         "$home/bin"
-    # Mock dconf: record writes, succeed.
+    # Mock dconf: record writes, succeed. It has to stay ahead of /usr/bin
+    # on PATH. Removing it makes the script call the real dconf, which
+    # writes this user's session database.
     cat >"$home/bin/dconf" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"${DCONF_LOG:?}"
 exit 0
 EOF
     chmod +x "$home/bin/dconf"
+    # Default: this user is not running cosmic-bg. Tests that want the
+    # process signal replace this mock.
+    cat >"$home/bin/pgrep" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+    chmod +x "$home/bin/pgrep"
 }
 
 run_wallpaper() {
     local home="$1"
     shift
-    DCONF_LOG="$home/dconf.log" \
-        HOME="$home" \
-        PATH="$home/bin:/usr/bin:/bin" \
-        "$TARGET" "$@"
+    # This session may itself be COSMIC. Isolate the fixture from that,
+    # and from the real XDG config dir, unless a test opts into a desktop.
+    local -a env_args=(
+        env
+        -u XDG_CURRENT_DESKTOP
+        -u XDG_SESSION_DESKTOP
+        "DCONF_LOG=$home/dconf.log"
+        "HOME=$home"
+        "XDG_CONFIG_HOME=$home/.config"
+        "PATH=$home/bin:/usr/bin:/bin"
+    )
+    if [[ -n "${WALLPAPER_TEST_DESKTOP:-}" ]]; then
+        env_args+=("XDG_CURRENT_DESKTOP=$WALLPAPER_TEST_DESKTOP")
+    fi
+    "${env_args[@]}" "$TARGET" "$@"
 }
 
 # Negative: missing WALLPAPER_DIR
@@ -191,5 +211,106 @@ if run_wallpaper "$ff_home" >/dev/null 2>"$TEST_ROOT/findfail.err"; then
 fi
 [[ ! -s "$ff_home/dconf.log" ]] \
     || fail "wallpaper set although find failed: $(cat "$ff_home/dconf.log")"
+[[ ! -e "$ff_home/.config/cosmic" ]] \
+    || fail "cosmic config written although find failed"
+
+# GNOME-only: dconf is updated and no COSMIC config tree is created.
+gnome_home="$TEST_ROOT/gnome-home"
+setup_home "$gnome_home"
+printf '\xff\xd8\xff\xd9' >"$gnome_home/$WALLPAPER_REL/only.jpg"
+: >"$gnome_home/dconf.log"
+run_wallpaper "$gnome_home" >"$TEST_ROOT/gnome.out" \
+    || fail "gnome-only run failed"
+grep -Fq 'picture-uri' "$gnome_home/dconf.log" \
+    || fail "gnome-only run did not write dconf"
+[[ ! -e "$gnome_home/.config/cosmic" ]] \
+    || fail "gnome-only run created a cosmic config"
+
+# Existing COSMIC entry: only the source path changes. Per-output
+# overrides are updated too, and GNOME still receives the same file.
+cosmic_home="$TEST_ROOT/cosmic home"
+setup_home "$cosmic_home"
+printf '\xff\xd8\xff\xd9' >"$cosmic_home/$WALLPAPER_REL/photo.jpg"
+cosmic_dir="$cosmic_home/.config/cosmic/com.system76.CosmicBackground/v1"
+mkdir -p "$cosmic_dir"
+cat >"$cosmic_dir/all" <<'EOF'
+(
+    output: "all",
+    source: Path("/usr/share/backgrounds/cosmic/old.jpg"),
+    filter_by_theme: true,
+    rotation_frequency: 300,
+    filter_method: Lanczos,
+    scaling_mode: Stretch,
+    sampling_method: Alphanumeric,
+)
+EOF
+cat >"$cosmic_dir/output.eDP-1" <<'EOF'
+(
+    output: "eDP-1",
+    source: Path("/usr/share/backgrounds/cosmic/old.jpg"),
+    filter_by_theme: false,
+    rotation_frequency: 900,
+    filter_method: Lanczos,
+    scaling_mode: Zoom,
+    sampling_method: Alphanumeric,
+)
+EOF
+: >"$cosmic_home/dconf.log"
+run_wallpaper "$cosmic_home" >"$TEST_ROOT/cosmic.out" \
+    || fail "cosmic entry update failed: $(cat "$TEST_ROOT/cosmic.out")"
+mapfile -t cosmic_copies < <(
+    find "$cosmic_home/.local/share/wallpapers" -maxdepth 1 -type f \
+        -name 'random-wallpaper-*.jpg' -print
+)
+((${#cosmic_copies[@]} == 1)) \
+    || fail "expected one cosmic copy, got ${#cosmic_copies[@]}"
+cosmic_path="${cosmic_copies[0]}"
+grep -Fq "source: Path(\"$cosmic_path\")," "$cosmic_dir/all" \
+    || fail "all entry path not updated: $(cat "$cosmic_dir/all")"
+grep -Fq 'scaling_mode: Stretch,' "$cosmic_dir/all" \
+    || fail "all entry dropped scaling_mode: $(cat "$cosmic_dir/all")"
+grep -Fq 'rotation_frequency: 300,' "$cosmic_dir/all" \
+    || fail "all entry dropped rotation: $(cat "$cosmic_dir/all")"
+grep -Fq 'output: "all",' "$cosmic_dir/all" \
+    || fail "all entry dropped output name"
+grep -Fq "source: Path(\"$cosmic_path\")," "$cosmic_dir/output.eDP-1" \
+    || fail "per-output path not updated: $(cat "$cosmic_dir/output.eDP-1")"
+grep -Fq 'output: "eDP-1",' "$cosmic_dir/output.eDP-1" \
+    || fail "per-output entry dropped its output name"
+grep -Fq 'filter_by_theme: false,' "$cosmic_dir/output.eDP-1" \
+    || fail "per-output entry dropped filter_by_theme"
+grep -Fq "picture-uri '$cosmic_path'" "$cosmic_home/dconf.log" \
+    || grep -Fq "picture-uri 'file://$cosmic_path'" "$cosmic_home/dconf.log" \
+    || fail "gnome uri missing while cosmic was updated: $(cat "$cosmic_home/dconf.log")"
+[[ "$cosmic_path" == *"cosmic home"* ]] \
+    || fail "copied path lost the space in HOME: $cosmic_path"
+
+# COSMIC session with no saved entry yet: write a default "all" entry.
+session_home="$TEST_ROOT/session-home"
+setup_home "$session_home"
+printf '\xff\xd8\xff\xd9' >"$session_home/$WALLPAPER_REL/photo.jpg"
+WALLPAPER_TEST_DESKTOP=COSMIC \
+    run_wallpaper "$session_home" >"$TEST_ROOT/session.out" \
+    || fail "COSMIC session with no entry failed"
+session_dir="$session_home/.config/cosmic/com.system76.CosmicBackground/v1"
+[[ -f "$session_dir/all" ]] || fail "default cosmic entry was not created"
+grep -Fq 'output: "all",' "$session_dir/all" \
+    || fail "default entry missing output: $(cat "$session_dir/all")"
+grep -Fq 'source: Path(' "$session_dir/all" \
+    || fail "default entry missing source: $(cat "$session_dir/all")"
+
+# cosmic-bg running, no session variable and no entry yet.
+proc_home="$TEST_ROOT/proc-home"
+setup_home "$proc_home"
+printf '\xff\xd8\xff\xd9' >"$proc_home/$WALLPAPER_REL/photo.jpg"
+cat >"$proc_home/bin/pgrep" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$proc_home/bin/pgrep"
+run_wallpaper "$proc_home" >"$TEST_ROOT/proc.out" \
+    || fail "cosmic-bg detection failed"
+proc_dir="$proc_home/.config/cosmic/com.system76.CosmicBackground/v1"
+[[ -f "$proc_dir/all" ]] || fail "cosmic-bg detection did not write an entry"
 
 printf 'random-wallpaper tests passed\n'

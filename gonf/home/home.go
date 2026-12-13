@@ -259,8 +259,8 @@ func (HomeTasks) SystemdUser() {
 			WithCommand("%h/scripts/random-wallpaper.sh"),
 			WithOnCalendar("hourly"),
 			WithPersistent,
-			WithDescription("Set random GNOME wallpaper once per hour"),
-			WithServiceDescription("Set random GNOME wallpaper from image directory"),
+			WithDescription("Set a random wallpaper once per hour"),
+			WithServiceDescription("Set a random GNOME or COSMIC wallpaper"),
 		)
 	})
 }

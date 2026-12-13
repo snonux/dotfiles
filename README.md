@@ -113,7 +113,7 @@ Installed by `home_scripts`. Quick hacks mostly.
 | `pihole-dns-toggle` | toggles Pi-hole DNS for the active NetworkManager connection |
 | `quicklog-drain` | imports Quicklog notes from Garage S3 directly into taskwarrior (no local staging); run by its timer; lives under `scripts/quicklog/drain` with e2e beside it under `scripts/quicklog/e2e/` (`protocol-fake` vs `live-s3`; thin `scripts/quicklog-drain` / `scripts/quicklog-drain-e2e` wrappers preserve CLI paths). Deploy note: `fish/conf.d` is a live symlink (applies immediately) while this script and the systemd units are gonf copies — deploy both together via `./gonf.sh home`, otherwise the import preflight warns about notes stranded in `~/Notes/Quicklog` |
 | `randomnote.rb` | prints a random line from the foo.zone notes or a local book text |
-| `random-wallpaper.sh` | sets a random GNOME wallpaper; run hourly by `random-wallpaper.timer` (earth only) |
+| `random-wallpaper.sh` | sets a random GNOME or COSMIC wallpaper; run hourly by `random-wallpaper.timer` (earth only) |
 | `screenshot` | flameshot wrapper: `full`, `screen`, `gui`; `-c` also copies the image to the clipboard |
 | `sideload-koreader` | installs a KOReader APK over adb |
 | `stabilize-video` | 2-pass vidstab + 4K HEVC encode (VAAPI, libx265 fallback) |
