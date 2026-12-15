@@ -5,6 +5,16 @@ function update::record_status --argument-names status_file
     printf '%s\n' $result >"$status_file"
 end
 
+# Warn when the command name found in PATH is not the file a package manager
+# just installed, e.g. a stale copy under another prefix that comes first.
+function update::warn_shadowed --argument-names name installed
+    set -l found (command -s $name)
+    test -n "$found"; or return 0
+    if test (realpath $found) != (realpath $installed 2>/dev/null)
+        echo "WARNING: $name in PATH is $found, not the updated $installed; remove the stale copy" >&2
+    end
+end
+
 function update::tools
     set -l status_dir (mktemp -d)
     or return 1
@@ -97,6 +107,11 @@ function update::tools
             echo "installing/updating pi-coding-agent globally via npm"
             doas npm install -g @earendil-works/pi-coding-agent
             or set failed 1
+            # A pi left over from an older install under another prefix
+            # (it once sat in /usr/local, ahead of /usr/bin in PATH) keeps
+            # running even though the update above succeeded, so warn when
+            # the pi in PATH is not the one npm just updated.
+            update::warn_shadowed pi (doas npm prefix -g)/bin/pi
         else
             echo 'Skipping global npm installs (no doas or no npm)'
         end
