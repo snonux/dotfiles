@@ -1,6 +1,6 @@
 ---
 name: iq
-description: "Consult or maintain the user's IQ knowledge database for personal routines, household, family, fitness and mind, or f3s homelab infrastructure (hosts, LAN/DHCP, WireGuard, storage, k3s and hosted services). Use when user-specific context from IQ is relevant or the user names IQ/f3s; do not load for unrelated generic questions."
+description: "Consult or maintain the user's IQ knowledge database: personal routines and habits, family, household, Bulgarian property, fitness, mind, career and salary research, purchase decisions (next laptop, local AI hardware), the workstation earth (printer, yt-dlp, Kobo ebooks), or f3s homelab infrastructure (hosts, the OpenBSD router, LAN/DHCP, WireGuard, storage, k3s and hosted services). Use when user-specific context from IQ is relevant or the user names IQ/f3s; do not load for unrelated generic questions."
 ---
 
 # IQ knowledge database
@@ -11,6 +11,8 @@ of truth for the database's navigation and maintenance conventions.
 
 Follow progressive disclosure: root index → relevant topic index → needed leaf.
 For infrastructure, use `topics/infra.md` → `infra/f3s.md` → one area → one topic.
+Files under an area's `history/` are dated receipts and closed logs: open them
+only for how something was done, not for the current state.
 Read additional files only when the task needs them; stop when the relevant
 question is answered. Never preload the database, all area indexes, or unrelated
 personal information. Use scoped search if the index does not identify a file.
