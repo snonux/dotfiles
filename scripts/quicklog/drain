@@ -43,6 +43,10 @@
 # the journal/stderr on every run until it is resolved or removed with
 # `--delete KEY`.
 #
+# Non-drain hosts: macOS (darwin) is skipped with exit 0 and a stderr
+# notice — a Mac has neither the systemd timer nor Garage credentials,
+# but `ti`/`qi` still call this wrapper there.
+#
 # Other modes: --dest DIR drains objects into files without importing
 # (legacy manual recovery), --dry-run lists what an import would process,
 # --limit N bounds how many notes are handled per run, --only KEYS drains
@@ -438,6 +442,15 @@ main() {
   if [[ -n "$only" && "$mode" != import && "$mode" != files ]]; then
     error "--only only applies with import mode or --dest"
     exit 64
+  fi
+
+  # macOS is not a drain host: no systemd timer, no Garage credentials
+  # and no dart there, but `ti`/`qi` still invoke this script on a Mac, so
+  # skip (exit 0) before the lock, credentials and dart — a skipped
+  # import is not an error; the next Linux run drains the bucket.
+  if [[ "$(uname -s)" == Darwin* ]]; then
+    error "not supported on macOS (darwin); skipping"
+    exit 0
   fi
 
   # Serialize against a concurrent run (timer vs. manual `ti`), but only

@@ -345,4 +345,55 @@ expect_args 0 "$D --dest /x" --dest /x
     || fail "pg4: --dest reported stranded notes: $(cat "$TEST_ROOT/drain.err")"
 rm -rf "$QL_HOME/Notes"
 
+# --- j25: macOS (darwin) is not a drain host; the drain must skip ---
+# A stubbed uname reports Darwin for this run only (PATH injection, the
+# same technique the e2e harness uses for its fake `task`). macOS has no
+# systemd timer, no Garage credentials and no dart, but `ti`/`qi` still
+# call this script there, so the drain itself must exit 0 with a skip
+# message before loading credentials, taking the lock or invoking dart.
+# Credentials point at a missing file on purpose: a guard placed after
+# load_credentials would fail with rc 1, so this pins the skip to precede
+# it (and thus the lock and dart). The wrapper is exercised directly
+# because that is the path gonf installs and `ti` invokes.
+mkdir -p "$TEST_ROOT/darwin-bin"
+printf '#!/usr/bin/env bash\nprintf "Darwin\\n"\n' >"$TEST_ROOT/darwin-bin/uname"
+chmod +x "$TEST_ROOT/darwin-bin/uname"
+darwin_rc=0
+: >"$QL_REPO/args.log"
+env -u PROGRAM \
+    HOME="$QL_HOME" PATH="$TEST_ROOT/darwin-bin:$QL_BIN:$PATH" \
+    XDG_RUNTIME_DIR="$TEST_ROOT/run" \
+    QUICKLOG_CREDS="$TEST_ROOT/creds-darwin-missing.env" \
+    QUICKLOG_REPO="$QL_REPO" QUICKLOG_DART="$QL_BIN/dart-args" \
+    QUICKLOG_FISH_CONF_DIR="$QL_CONF" \
+    "$QUICKLOG_DRAIN_WRAPPER" --dry-run \
+    </dev/null >"$TEST_ROOT/drain.out" 2>"$TEST_ROOT/drain.err" \
+    || darwin_rc=$?
+[[ "$darwin_rc" -eq 0 ]] \
+    || fail "j25: darwin run must skip with rc 0, got $darwin_rc: $(cat "$TEST_ROOT/drain.err")"
+grep -Fxq 'quicklog-drain: not supported on macOS (darwin); skipping' \
+    "$TEST_ROOT/drain.err" \
+    || fail "j25: no darwin skip message: $(cat "$TEST_ROOT/drain.err")"
+[[ ! -s "$QL_REPO/args.log" ]] \
+    || fail "j25: dart ran on darwin: $(cat "$QL_REPO/args.log")"
+
+# A Linux uname must not change anything: same sandboxed run, real uname,
+# still skips nothing and proceeds to the missing-credentials failure.
+linux_rc=0
+: >"$QL_REPO/args.log"
+env -u PROGRAM \
+    HOME="$QL_HOME" PATH="$QL_BIN:$PATH" \
+    XDG_RUNTIME_DIR="$TEST_ROOT/run" \
+    QUICKLOG_CREDS="$TEST_ROOT/creds-darwin-missing.env" \
+    QUICKLOG_REPO="$QL_REPO" QUICKLOG_DART="$QL_BIN/dart-args" \
+    QUICKLOG_FISH_CONF_DIR="$QL_CONF" \
+    "$QUICKLOG_DRAIN_WRAPPER" --dry-run \
+    </dev/null >"$TEST_ROOT/drain.out" 2>"$TEST_ROOT/drain.err" \
+    || linux_rc=$?
+[[ "$linux_rc" -eq 1 ]] \
+    || fail "j25: linux run must proceed (rc 1 for missing creds), got $linux_rc: $(cat "$TEST_ROOT/drain.err")"
+grep -Fxq "quicklog-drain: missing $TEST_ROOT/creds-darwin-missing.env" \
+    "$TEST_ROOT/drain.err" \
+    || fail "j25: linux run stopped for the wrong reason: $(cat "$TEST_ROOT/drain.err")"
+
 printf 'quicklog-drain test: ok\n'

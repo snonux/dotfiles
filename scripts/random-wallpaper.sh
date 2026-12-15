@@ -158,6 +158,11 @@ _write_cosmic_entry() {
     quoted="$(_ron_string "$path")"
     tmp="$(mktemp "${dest}.XXXXXX")"
     if [[ -f "$dest" ]]; then
+        # The status is checked and handled explicitly (rm tmp; return
+        # 1); the callee's designed failure (no source field) is reported
+        # through its own return status, so the masked set -e hides nothing
+        # the caller does not already check.
+        # shellcheck disable=SC2310
         if ! _replace_cosmic_source "$dest" "$quoted" "$tmp"; then
             rm -f "$tmp"
             return 1
@@ -187,10 +192,12 @@ _set_cosmic_wallpaper() {
 _apply_wallpaper() {
     local path=$1
     local applied=no
+    # shellcheck disable=SC2310 # pure predicate: a failure means "no session"
     if _gnome_wanted; then
         _set_gnome_wallpaper "$path"
         applied=yes
     fi
+    # shellcheck disable=SC2310 # pure predicate: a failure means "no session"
     if _cosmic_wanted; then
         _set_cosmic_wallpaper "$path"
         applied=yes
