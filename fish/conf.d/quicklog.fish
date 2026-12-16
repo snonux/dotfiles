@@ -321,6 +321,10 @@ end
 # systemd units are gonf copies that only update via `./gonf.sh home` —
 # deploy them together (see the wrapper header for the mixed-state hazards).
 function taskwarrior::quicklog_import --description 'Import Garage quicklog notes directly into taskwarrior'
+    if test (hostname) != earth
+        return 0
+    end
+
     set -l script "$HOME/scripts/quicklog-drain"
 
     if not test -x "$script"
