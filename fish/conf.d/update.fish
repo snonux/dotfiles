@@ -57,7 +57,7 @@ function update::tools
         set -a status_files "$status_dir/$prog"
     end
 
-    for prog in tasksamurai timesamurai gt loadbars foostore gonf
+    for prog in tasksamurai timesamurai gt loadbars foostore gonf assistants
         if not test -x $HOME/go/bin/$prog
             echo "Skipping $prog (no binary in $HOME/go/bin)"
             continue
