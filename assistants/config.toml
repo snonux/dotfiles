@@ -1,0 +1,5 @@
+# The terminal client's connection to the f3s server. The password
+# stays in foostore; the client asks it per run (password_cmd runs
+# through sh -c, so foostore must be on the PATH).
+url = "https://assistants.f3s.buetow.org"
+password_cmd = "foostore read --non-interactive --field Password pass/assistants.f3s.buetow.org.txt"

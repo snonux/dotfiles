@@ -12,6 +12,10 @@ func (HomeTasks) DescAercTerm() string {
 
 func (HomeTasks) DescAgents() string { return "Installs agent command/skill symlinks" }
 
+func (HomeTasks) DescAssistants() string {
+	return "Installs the terminal client's connection to the f3s server (Linux, earth)"
+}
+
 func (HomeTasks) DescBash() string { return "Installs bash configuration symlinks" }
 
 func (HomeTasks) DescCalendar() string { return "Installs ~/.calendar from private repo" }
