@@ -145,7 +145,7 @@ Verify: the tool lists every target, and the full gate suite passes.
   output, an example rendered report) where the tool produces something
   visual.
 - **Links resolve:** run the project's link checker, or
-  `grep -o '](\([^)#]*\)' -r docs README.md` and test each path; after a
+  `grep -o '][(][^)#]*' -r docs README.md` and test each path; after a
   doc split, also check each `#anchor` against the target's headings.
 
 ## 5. Keep it that way
