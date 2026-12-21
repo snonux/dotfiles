@@ -27,6 +27,9 @@ Match host code.f3s.buetow.org exec "test -f %d/.ssh/id_ed25519_forgejo"
 IdentityFile ~/.ssh/id_ed25519_forgejo
 IdentitiesOnly yes
 
+Host *.lan.buetow.org
+Port 22
+
 Host *.buetow.org
 Port 2
 
