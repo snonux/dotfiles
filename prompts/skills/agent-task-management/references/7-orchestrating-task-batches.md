@@ -153,15 +153,15 @@ history showed that workers act on the prompt and the task annotations and
 rarely open the references, so a rule that is not in the prompt is usually
 not followed. Add task-specific constraints after the card (for example "do
 not touch tools/integration; another worker owns it"). Reviewers get
-[card-reviewer.md](card-reviewer.md) the same way, plus the task ID, the base
-commit, and the round number.
+[card-reviewer.md](card-reviewer.md) the same way, plus the task IDs, exact
+commits, base commits, and round number.
 
 ## Per-task lifecycle
 
-For each task, create it, start it, annotate milestones, meet the completion
-criteria, and have the orchestrator run fresh-context review(s) within the
-review budget (at most two rounds; the second only for blocking findings; see
-[3d-review-budget.md](3d-review-budget.md)).
+For each task, create it, start it, annotate milestones and meet the
+completion criteria. The orchestrator runs one combined review per five
+closed tasks by default. See [3d-review-budget.md](3d-review-budget.md)
+for queueing, recovery and review overrides.
 Commit the in-scope changes, mark the task done, then check for the next
 started or ready task. Close each task as soon as it meets its criteria; do not
 hold finished tasks back for one big final merge or gate run. When lanes are
@@ -177,11 +177,6 @@ flakes that cost more review and rerun time than the parallelism saves.
 The completion and review procedure
 is in [3-complete-task.md](3-complete-task.md). Review sub-agents count as
 workers for the per-wave memory guard.
-
-If the user explicitly asked to skip reviews (to speed up the batch), launch no
-review sub-agents: each task goes from its self-review straight to commit and
-`ask done <id>`. Tell every implementation sub-agent about the opt-out so it
-does not wait for a reviewer. See [3d-review-budget.md](3d-review-budget.md), which also covers batch reviews.
 
 ## Status line and stop conditions
 

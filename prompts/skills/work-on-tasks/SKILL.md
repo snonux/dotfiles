@@ -14,9 +14,9 @@ project's** tasks, one after another, until none is left that you can do.
 - strategy (optional): how to choose among ready tasks: `highest-impact`
   (default), `priority`, `due-date`, `quick-win`.
 - max_tasks (optional): stop after this many completed tasks.
-- review (optional): `each` (default: one reviewer per task), `batch` (one
-  review per milestone or ten tasks), or `none`. `batch` and `none` only when
-  the user asks.
+- review (optional): `batch` (default, one combined review per five closed
+  tasks), `each` (one reviewer per task), or `none` (self-review only).
+  Use `each` or `none` when the user asks.
 
 A concurrency limit stated with the parameters ("at most 2 agents",
 "sequentially") always wins over the parallel default. So does a stated
@@ -53,9 +53,9 @@ ambiguity or risk.
   finish), or
 - the user says stop.
 
-**Close each task when it is done.** Do not hold finished tasks for one big
-merge or review at the end, except in `review=batch` mode, where tasks close
-after self-review and checks and the batch review files new tasks.
+**Close each task when it is done.** Merge and close after self-review and
+checks in batch mode. Review every five closed tasks and carry smaller
+batches into the next run.
 Use the [completion criteria](../agent-task-management/references/3-complete-task.md)
 to scope closure tests to the code affected by each task.
 
@@ -67,4 +67,5 @@ task's scope become new tasks.
 - completed task IDs and titles
 - parked tasks with their questions (`ask parked`)
 - worktrees or branches left for the user, and anything unpushed
+- closed tasks awaiting the next batch review
 - what remains pending

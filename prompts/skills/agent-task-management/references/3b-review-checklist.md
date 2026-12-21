@@ -1,16 +1,16 @@
 # Review checklist
 
 This is the detail behind [card-reviewer.md](card-reviewer.md), which the
-orchestrator pastes into the reviewer's prompt together with the task ID, the
-base commit, and the round number. Read this file only for an edge case the
+orchestrator pastes into the reviewer's prompt together with the task IDs,
+commits, bases and round number. Read this file only for an edge case the
 card does not settle. How reviews converge is in
 [3d-review-budget.md](3d-review-budget.md); the reviewer does not need it.
 
 ## Do these steps in order
 
 1. Read the task: `ask info <id>`. Note its acceptance criteria.
-2. Read the diff: `git diff <base-commit>..HEAD`. The work is committed
-   before review; an empty diff means it was not, so say so and stop.
+2. Read the supplied commits for each task. For tasks without commits,
+   verify the deliverable described in the task.
 3. Build, lint, and run the tests affected by the change. A failure is
    **blocking**.
 4. **Acceptance:** is every acceptance criterion met and tested? A missing
@@ -60,10 +60,10 @@ extra hardening, hypothetical edge cases) is **non-blocking**.
 ## Report format
 
 ```text
-Review round <1|2> for task <id>
+Review round <1|2> for <task or batch IDs>
 Checks run: <commands and results; say which could not run>
 BLOCKING:
-- <file:line> <what is wrong> <how to see it>
+- <task ID> <file:line> <what is wrong> <how to see it>
 NON-BLOCKING:
 - <file:line> <suggestion>
 Verdict: <PASS | BLOCKED>

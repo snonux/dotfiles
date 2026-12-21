@@ -1,34 +1,24 @@
 # Orchestrator card
 
-Run this project's tasks until none is left.
+1. Check pending reviews (3d). Resume started tasks (6), then pick from
+   `ask ready`.
+2. Work alone for one task or without sub-agents. Otherwise launch the
+   biggest wave of non-conflicting cloud workers (7, 7b). Keep local-only
+   tasks local.
+3. `ask start <id>`. Send ID, summary, project root, worktree details
+   and `card-worker.md`.
+4. Local launches only: `MemAvailable` ≥ 2 GiB and 15%. Launch one or
+   two, then re-measure.
+5. Self-review and check committed work. Honor explicit `review=each`
+   or `review=none` (3d).
+6. Merge. Close each task and review every five closed tasks by default
+   (3d). Remove merged branches and worktrees (7b).
+7. Report done, running, parked and ready counts at least every 30 minutes,
+   or every 10 minutes with current cloud activity.
+8. Park tasks needing a human (8). Finish running work and continue
+   until no task can progress.
+9. Report closed tasks, parked questions, unpushed work and pending reviews.
 
-1. `ask list start.any:`, resume started tasks first
-   (`6-recover-stalled-task.md`). `ask ready | head`.
-2. A single task, or no sub-agent tool: do it yourself with
-   `card-worker.md`. Otherwise launch the **biggest wave you can**:
-   one **cloud** worker per non-conflicting ready or started task,
-   all in parallel (`7b-cloud-workers-and-worktrees.md`), never two
-   on one file or resource. Cloud workers bypass the memory guard;
-   keep local only tasks that must stay local.
-3. `ask start <id>`. Worker prompt: task ID, summary, project root,
-   worktree or not, `card-worker.md` pasted.
-4. Local launches only (fallback for tasks that must stay local):
-   `MemAvailable` ≥ 2 GiB and 15% of total. Launch one or two,
-   re-measure.
-5. Work committed: reviewer gets task ID, base commit, round number,
-   `card-reviewer.md` pasted. No sub-agents: apply it yourself.
-   Fix BLOCKING findings; two rounds maximum.
-6. Merge the worker's branch, delete it everywhere (`7b`).
-   `ask done <id> "<summary>"`.
-7. Print `Status: <n> done, <n> running, <n> parked, <n> ready`,
-   at least every 30 minutes while workers run; every 10 minutes while a
-   cloud worker runs, with what it is doing now (`cloud-agents`).
-8. Task needs a human: `ask park <id> "<question>"`, take the next. Stop
-   when every remaining task is parked or waits on one.
-9. End: remove merged worktrees; report done, parked, unpushed.
-
-Read more only when:
-- conflicts, memory guard, merging: `7-orchestrating-task-batches.md`
-- cloud workers, cleanup: `7b-cloud-workers-and-worktrees.md`
-- review trouble, batch reviews: `3d-review-budget.md`
-- parking, handoff: `8-blocked-and-handoff.md`
+References: `3d-review-budget.md`, `6-recover-stalled-task.md`,
+`7-orchestrating-task-batches.md`, `7b-cloud-workers-and-worktrees.md`
+and `8-blocked-and-handoff.md`.

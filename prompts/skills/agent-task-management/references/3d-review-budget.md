@@ -1,15 +1,14 @@
 # Review budget, batch reviews, and skipping reviews
 
-Read this when a review reports blocking findings a second time, when the
-user asks for fewer or no reviews, or when you are unsure whether a finding
-is blocking. The reviewer's own steps are in
+Read this when queueing or running reviews, or classifying a finding.
+The reviewer's own steps are in
 [card-reviewer.md](card-reviewer.md).
 
 ## Review budget and convergence
 
 Reviews must converge. An open-ended "find every flaw until a review is clean" loop never terminates: each round finds smaller issues, and every round costs a rebuild and test run. Follow these rules unless the user or the task explicitly asks for more:
 
-- **At most two review rounds per task**: one full review, and a second, narrow confirmation round only when the first found blocking issues.
+- **At most two rounds in `review=each`**: one full review, and a narrow confirmation round only when the first found blocking issues.
 - **Blocking** means one of:
   - a product defect: wrong behaviour, a crash, data loss, a security issue, a regression;
   - a test or oracle that can pass while the behaviour is wrong (a false pass), or a missing test for an acceptance criterion;
@@ -21,37 +20,55 @@ Reviews must converge. An open-ended "find every flaw until a review is clean" l
 - **Out-of-scope discoveries** (bugs in other areas, shared helpers, flaky unrelated tests) become new tasks with full context; they do not extend the current task's review.
 - Tell every reviewer these rules in its prompt, including the round number and that it must classify each finding.
 
-## Batch reviews (only when the user asks)
+## Batch reviews (default)
 
-The default is one review per task. When the user asks for batch reviews
-(for example "review everything at the end", or `review=batch` on
-work-on-tasks), close each task after its self-review, its checks, and its
-commit, without a reviewer. Then run **one** reviewer over the combined diff
-at the end of the milestone, or after every ten tasks, whichever comes first.
-Give it [card-reviewer.md](card-reviewer.md) and the list of task IDs.
-Blocking findings become new `+bugfix` tasks with full context; they do not
-reopen the closed tasks. Record the mode on each task:
+Self-review, check, commit and merge each task as it finishes. Queue it
+before closing so later runs can find it through `ask completed`. Include
+the UTC time and exact landed task commit IDs in the close note. Include
+the deliverable and say `commits: none` for a task without commits.
 
 ```bash
-ask annotate <id> "Review skipped: batch review requested by user."
+ask tag <id> +reviewpending
+ask done <id> "Delivered: <summary and checks>. Review pending at <UTC timestamp>, commits: <hashes or none>."
 ```
 
-Batch mode suits many small, low-risk tasks in one area. Keep per-task
-reviews for security-sensitive changes, data migrations, and anything that
-is hard to undo, even in batch mode.
+In batch mode, check `ask completed +reviewpending` at startup and after
+each closure. Read the queue notes with `ask info <id>`. Finish any recorded
+cleanup first. When five or more tasks are queued, review the oldest five by
+queue timestamp (task ID breaks ties). Repeat for each full batch. Keep
+smaller batches queued across runs and report them at exit. Task closure and
+repository gates still follow [3-complete-task.md](3-complete-task.md).
+
+Give one reviewer [card-reviewer.md](card-reviewer.md), the five IDs, their
+criteria, the exact commit lists and the corresponding base commits, or
+the deliverables for tasks without commits. Review those patches together
+and check the merged behavior. Exclude unrelated commits, including
+interleaved commits from parallel workers. If no sub-agent tool is available,
+apply the card yourself to the full batch.
+
+File blocking findings as new `+bugfix` tasks with the source IDs and
+reproduction details. Record the batch result, five reviewed task IDs and
+any follow-up IDs on the oldest task. Then run `ask tag <id> -reviewpending`
+for the five reviewed IDs, oldest last.
+If cleanup is interrupted, use that recorded result to finish clearing the
+tags from the reviewed IDs. Closed tasks stay closed. There is one review
+round per batch.
+
+## Individual reviews (when requested)
+
+Use `review=each` when the user requests one review per task or a task or
+repository explicitly requires one before closing. Follow
+[3-complete-task.md](3-complete-task.md) for the review and fixes before
+closing. Those tasks do not enter the batch queue.
 
 ## Skipping the sub-agent review (only when the user asks)
 
-The sub-agent review is the default and stays on unless the user **explicitly**
-asks to skip it (e.g. "no reviews", "skip the review", "don't review completed
-tasks") — usually to speed up the work. Never skip it on your own initiative,
-and do not infer the request from time pressure, a small diff, or a task
-annotation.
+Use `review=none` only when the user explicitly asks to skip reviews.
 
 When the user has asked to skip the review:
 
-- **Do not spawn review sub-agents** — neither the first review nor follow-up
-  reviews. Steps 1–4 of "Before marking complete" reduce to the self-review.
+- Follow the self-review and verification steps, then commit, merge and close.
+  Leave these tasks out of the batch queue.
 - **Everything else still applies**: the completion criteria (best practices,
   build, tests, negative tests), the self-review, `verification-honesty.md`,
   in-scope-only commits, and the git commit before `ask done <id>`. With no

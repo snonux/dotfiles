@@ -12,7 +12,7 @@ ends with the few cases that need another file.
 | Your role | Read |
 |---|---|
 | Implement one task | [card-worker.md](references/card-worker.md) |
-| Review a finished task | [card-reviewer.md](references/card-reviewer.md) |
+| Review finished tasks | [card-reviewer.md](references/card-reviewer.md) |
 | Run several tasks, or keep going until none is left | [card-orchestrator.md](references/card-orchestrator.md) |
 
 Orchestrators paste the worker or reviewer card into the sub-agent's prompt,
@@ -30,7 +30,7 @@ so sub-agents do not need to load this skill.
 | Completion criteria, commit message template | [3-complete-task.md](references/3-complete-task.md) |
 | Reviewer edge cases | [3b-review-checklist.md](references/3b-review-checklist.md) |
 | The tree was dirty before the task, or workers share a tree | [3c-commit-in-scope.md](references/3c-commit-in-scope.md) |
-| Reviews do not converge; batch reviews; no reviews | [3d-review-budget.md](references/3d-review-budget.md) |
+| Queueing or running reviews | [3d-review-budget.md](references/3d-review-budget.md) |
 | Annotation prefixes; modifying or deleting tasks | [4-annotate-update-task.md](references/4-annotate-update-task.md) |
 | Listing tasks, completed-task queries | [5-list-tasks.md](references/5-list-tasks.md) |
 | Resuming a task someone else started | [6-recover-stalled-task.md](references/6-recover-stalled-task.md) |
