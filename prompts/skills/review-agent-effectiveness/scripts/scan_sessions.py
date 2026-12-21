@@ -264,8 +264,9 @@ def codex_text(content):
 def codex_session_meta(rec, p):
     """session_meta record: session id, sub-agent flag, agent path, cwd and CLI version."""
     rec["root"] = p.get("session_id") or p.get("id")
-    rec["sub"] = p.get("thread_source") == "subagent"
-    rec["agent"] = p.get("agent_path")
+    # Follow-up metadata can omit or replace the original thread source.
+    rec["sub"] = rec["sub"] or p.get("thread_source") == "subagent"
+    rec["agent"] = p.get("agent_path") or rec["agent"]
     rec["cwd"] = p.get("cwd")
     rec["version"] = p.get("cli_version")
 

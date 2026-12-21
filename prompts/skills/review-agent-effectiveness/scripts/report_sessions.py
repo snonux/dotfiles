@@ -445,6 +445,9 @@ def section_subagents(recs, sessions):
     print("\n== sub-agents")
     for t in AGENT_TOOLS:
         rs = agents_of(recs, t, True)
+        if not rs:
+            print(f"{t:6} n=0")
+            continue
         active = [r["active_s"] / 60 for r in rs]
         ctx = [r["max_ctx"] for r in rs]
         print(f"{t:6} n={len(rs)} active_min median={statistics.median(active):.0f} p90={percentile(active, .9):.0f} "

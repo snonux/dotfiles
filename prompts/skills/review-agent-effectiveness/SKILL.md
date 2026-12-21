@@ -25,9 +25,9 @@ repository or in a commit message.
    ```
 
 2. **Report.** Read the `HEADLINE` block first and compare each line with the
-   newest baseline in `references/` (first one:
-   [baseline-2026-11.md](references/baseline-2026-11.md); how the changes
-   did in their first runs: [runs-2026-11.md](references/runs-2026-11.md)):
+   [December baseline](references/baseline-2026-12.md) or a newer baseline
+   in `references/`. See the [November trial runs](references/runs-2026-11.md)
+   for results from the first workflow changes.
 
    ```bash
    python3 -I ~/.agents/skills/review-agent-effectiveness/scripts/report_sessions.py scan.jsonl
@@ -67,3 +67,5 @@ repository or in a commit message.
   `HEADLINE` block is what gets compared between runs.
 - `scripts/steering_messages.py`: prints raw user messages for local
   reading. Terminal only.
+- [Regression tests](scripts/test_sessions.py) use synthetic records. Run
+  `python3 -B -m unittest discover -s scripts` from this skill directory.
