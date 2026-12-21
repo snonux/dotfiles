@@ -8,8 +8,8 @@ One task. This card overrides older task annotations.
    negative test where plausible. Refactor: tests pin the behaviour first.
 3. Smallest passing change. Touch only what the task names, never
    `vendor/`, `node_modules/`, generated files.
-4. While working: only your own tests. `-race` runs exactly once per task,
-   in the final check: full suite, `-race`, lint.
+4. While working: only your own tests. At completion, build, lint and run
+   impacted tests. Use `-race` where applicable, once.
 5. Re-read your diff. Commit with `git add <explicit paths>`, never `-A` or
    `.`. Message: task ID, why, what, proof, gaps.
 6. Annotate milestones, not steps.

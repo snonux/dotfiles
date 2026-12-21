@@ -15,8 +15,8 @@ own files, so load them only when they apply:
 A task is **not** considered done until all of the following are true:
 
 - **Best practices** — the codebase (or changed parts) follows the project's best practices.
-- **Compilable** — all code compiles successfully (e.g. full build succeeds).
-- **Tests pass** — the tests for the changed code pass, and the full suite has passed once before the task is closed (the worker's single run at the end, or the orchestrator's integration run).
+- **Compilable** — the affected build targets compile successfully.
+- **Tests pass** — run the tests affected by the change, including tests in dependent packages or integration paths when their behavior may change. Record the scope and results. Run a broader suite when separately required by the user or the repository.
 - **Negative tests where plausible** — for any new or changed tests, include negative tests (invalid input, errors, failure cases) wherever plausible.
 - **Change proven** — for bug fixes and behaviour changes, an annotation records the test that failed before the change for the expected reason; for refactors, the pinning tests passed unchanged (see "Prove the change (red first)" in [2-start-task.md](2-start-task.md)).
 - **All changes committed to git** — on completion of the task, all changes must be committed to git, in one commit or a few small ordered ones. Each message references the task and says **why** the change was made, **what** changed, and **how it was proven** (the tests or checks that ran).
@@ -97,11 +97,11 @@ pushes. The orchestrator, or an agent working alone, does every step.
 ## Conventions
 
 - When creating or changing tests, add negative tests (invalid input, errors, failure paths) wherever plausible; the review sub-agent will check for this.
-- A task is not done until: best practices met, code compiles, all tests pass, negative tests included where plausible, the change proven (red first or pinned behaviour), all blocking review findings are resolved (including coverage and test-quality checks) within the two-round review budget, **and all changes are committed to git**.
+- A task is not done until: best practices met, affected code compiles, impacted tests pass, negative tests included where plausible, the change proven (red first or pinned behaviour), all blocking review findings are resolved (including coverage and test-quality checks) within the two-round review budget, **and all changes are committed to git**.
 - **Review opt-out.** The review-related conventions in this list apply unless the user explicitly asked to skip the sub-agent review; then the self-review replaces it and the skip is recorded in an annotation (see [3d-review-budget.md](3d-review-budget.md)).
 - Before every sub-agent review handoff, do the self-review: "Did it all make sense? Is there a better way?" Fix anything that comes up, then hand off.
 - **On completion, commit all changes to git** before running `ask done <id>`; do not leave uncommitted work when marking a task complete.
 - **Commit only in-scope files.** Check `git status` first, stage in-scope files by explicit path (essential when parallel workers share one worktree), never `git add -A`/`git add .` over a pre-existing dirty worktree, and never commit the user's unrelated changes. Record the in-scope/out-of-scope split in an annotation (see [3c-commit-in-scope.md](3c-commit-in-scope.md)).
 - Complete with `ask done <id>` only after completion criteria, self-review(s), all blocking review findings are resolved, and the git commit is complete. Run at most one follow-up review, only after a first review that reported blocking findings (see [3d-review-budget.md](3d-review-budget.md)).
 - When completing a task, note which tasks were unblocked (dependents that became ready), if any.
-- **After completing a task, automatically progress to the next task in the list** (when all tests and required sub-agent review(s) pass and the task is done). Check `ask list start.any:` first and resume started tasks that have no live worker; only then select from `ask ready`, within the parallelism policy in [7-orchestrating-task-batches.md](7-orchestrating-task-batches.md). Do not stop unless no next task is available or the user asks to stop.
+- **After completing a task, automatically progress to the next task in the list.** Check `ask list start.any:` first and resume started tasks that have no live worker; only then select from `ask ready`, within the parallelism policy in [7-orchestrating-task-batches.md](7-orchestrating-task-batches.md). Do not stop unless no next task is available or the user asks to stop.

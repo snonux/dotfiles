@@ -165,16 +165,16 @@ review budget (at most two rounds; the second only for blocking findings; see
 Commit the in-scope changes, mark the task done, then check for the next
 started or ready task. Close each task as soon as it meets its criteria; do not
 hold finished tasks back for one big final merge or gate run. When lanes are
-merged into a shared branch, merge each finished lane promptly, run the full
-gates on the merged result, and close the tasks it covers.
+merged into a shared branch, merge each finished lane promptly, check the
+affected integration paths, and close the tasks it covers.
 
-Workers run only the targeted checks for their task (formatting, lint when
-code changed, the filtered tests and end-to-end drivers for their feature).
-Heavy full-suite runs happen once per merge in the orchestrator, not in every
-worker. On a small host, cap concurrent build-heavy workers (about one per two
-cores) even when memory would allow more: oversubscription slows every worker
-and causes timing flakes that cost more review and rerun time than the
-parallelism saves. The completion and review procedure
+Workers and reviewers scope checks to the change, including impacted tests
+in dependent packages and end-to-end paths. Follow any separate repository
+merge or release gates at the appropriate stage. On a small host, cap
+concurrent build-heavy workers (about one per two cores) even when memory
+would allow more: oversubscription slows every worker and causes timing
+flakes that cost more review and rerun time than the parallelism saves.
+The completion and review procedure
 is in [3-complete-task.md](3-complete-task.md). Review sub-agents count as
 workers for the per-wave memory guard.
 

@@ -56,6 +56,8 @@ ambiguity or risk.
 **Close each task when it is done.** Do not hold finished tasks for one big
 merge or review at the end, except in `review=batch` mode, where tasks close
 after self-review and checks and the batch review files new tasks.
+Use the [completion criteria](../agent-task-management/references/3-complete-task.md)
+to scope closure tests to the code affected by each task.
 
 **Stay in scope.** Work only on this project. Things you discover outside a
 task's scope become new tasks.

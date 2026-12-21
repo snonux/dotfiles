@@ -30,6 +30,9 @@ Confirm the local toolchain can actually build and run the relevant tests.
 
 ## Long-running / timeout-exceeding test suites
 
+For routine task closure, report which impacted tests ran. The guidance below
+applies when a required suite exceeds the available time.
+
 Distinct from a *missing* toolchain: here the toolchain works, but the full
 suite is too slow to finish within the command timeout. Run a focused subset
 rather than nothing, and be explicit that you did so.

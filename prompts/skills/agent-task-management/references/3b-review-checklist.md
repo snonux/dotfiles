@@ -11,8 +11,8 @@ card does not settle. How reviews converge is in
 1. Read the task: `ask info <id>`. Note its acceptance criteria.
 2. Read the diff: `git diff <base-commit>..HEAD`. The work is committed
    before review; an empty diff means it was not, so say so and stop.
-3. Build, and run the tests for the changed code (the whole suite when it is
-   cheap). A failure is **blocking**.
+3. Build, lint, and run the tests affected by the change. A failure is
+   **blocking**.
 4. **Acceptance:** is every acceptance criterion met and tested? A missing
    test for a criterion is **blocking**.
 5. **Return-nothing check:** for each new or changed test, ask: would it still
