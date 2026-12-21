@@ -28,7 +28,10 @@ card does not settle. How reviews converge is in
    call is plausible, is there a test for it? If happy-path tests exist with
    no plausible negative test: flag it (blocking only when an acceptance
    criterion covers that failure case).
-8. **Change risk (Go projects only):** from the module root run
+8. **Change risk (Go projects only):** use an isolated checkout whose diff
+   from the base contains only the task's changes. Reconstruct the checkout
+   from the task's commits if unrelated commits are interleaved. From its
+   module root run
 
    ```bash
    ~/.agents/skills/auditing-code-quality/scripts/crap-check.sh <base-commit>
@@ -40,7 +43,8 @@ card does not settle. How reviews converge is in
    - Exit 2: it lists functions at CRAP 30 or more that the change created or
      made more complex. Each is **blocking**, unless a task annotation starting
      with `CRAP accepted:` gives a reason (for example, a flat `switch`).
-   - Exit 1 or the script is missing: say the check could not run. Not blocking.
+   - Exit 1, missing script, or no isolated diff available: report the check
+     as unavailable and continue the review.
 
    For other languages, skip this step unless the project documents an
    equivalent check.

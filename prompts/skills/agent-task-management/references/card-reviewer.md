@@ -11,9 +11,9 @@ changes, skip 2, 4–6 and check the deliverable.
 5. Bug fix or behaviour change: a `Red first:` annotation names a test that
    exercises it. Refactor: its pinning tests passed before it and it did not
    edit them. Missing: BLOCKING.
-6. Go only, at each task tip from its module root:
+6. Go, from the module root with only the task diff:
    `~/.agents/skills/auditing-code-quality/scripts/crap-check.sh <base>`.
-   Exit 2: BLOCKING unless `CRAP accepted:` is annotated. Exit 1: not run.
+   Exit 2 blocks unless `CRAP accepted:` is annotated. Report unavailable checks.
 7. Wrong behaviour, crash, data loss, security issue, regression, false
    doc claim: BLOCKING.
 8. Everything else: NON-BLOCKING. Keep to task requirements.
