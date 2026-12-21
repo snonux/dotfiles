@@ -17,10 +17,42 @@ end
 function taskwarrior::due_count::daily
     set -l today (date +%Y-%m-%d)
 
+    # #region agent log
+    set -l __dbg_log /Users/pbuetow@mimecast.com/git/dotfiles/.cursor/debug-d172e8.log
+    set -l __dbg_stamp_exists 0
+    set -l __dbg_stamp_size -1
+    set -l __dbg_stamp_via_bin (command cat $TASKWARRIOR_DUE_STAMP_FILE 2>/dev/null | string collect)
+    set -l __dbg_stamp_via_bin_status $status
+    set -l __dbg_cat_type (type -t cat 2>/dev/null | string collect; or echo missing)
+    set -l __dbg_llhttp94 0
+    set -l __dbg_llhttp95 0
+    test -f $TASKWARRIOR_DUE_STAMP_FILE; and set __dbg_stamp_exists 1
+    if test -f $TASKWARRIOR_DUE_STAMP_FILE
+        set __dbg_stamp_size (/usr/bin/stat -f %z $TASKWARRIOR_DUE_STAMP_FILE 2>/dev/null)
+    end
+    test -e /opt/homebrew/opt/llhttp/lib/libllhttp.9.4.dylib; and set __dbg_llhttp94 1
+    test -e /opt/homebrew/opt/llhttp/lib/libllhttp.9.5.dylib; and set __dbg_llhttp95 1
+    set -l __dbg_bat_raw (bat --version 2>&1)
+    set -l __dbg_bat_status $status
+    set -l __dbg_bat_head (string collect -- $__dbg_bat_raw | string replace -a '"' "'" | string replace -a \n ' ' | string sub -l 160)
+    set -l __dbg_cat_raw (cat $TASKWARRIOR_DUE_STAMP_FILE 2>&1)
+    set -l __dbg_cat_status $status
+    set -l __dbg_cat_out (string collect -- $__dbg_cat_raw | string replace -a '"' "'" | string replace -a \n ' ' | string sub -l 160)
+    set -l __dbg_stamp_via_bin_esc (string replace -a '"' "'" -- "$__dbg_stamp_via_bin" | string replace -a \n ' ')
+    printf '%s\n' '{"sessionId":"d172e8","runId":"pre-fix","hypothesisId":"A,B,C,D","location":"taskwarrior.fish:due_count::daily","message":"stamp read probe","data":{"today":"'$today'","stampExists":'$__dbg_stamp_exists',"stampSize":'$__dbg_stamp_size',"stampViaBinStatus":'$__dbg_stamp_via_bin_status',"stampViaBin":"'$__dbg_stamp_via_bin_esc'","catType":"'$__dbg_cat_type'","catStatus":'$__dbg_cat_status',"catOut":"'$__dbg_cat_out'","batStatus":'$__dbg_bat_status',"batOut":"'$__dbg_bat_head'","llhttp94":'$__dbg_llhttp94',"llhttp95":'$__dbg_llhttp95'},"timestamp":'(date +%s000)'}' >>$__dbg_log
+    # #endregion
+
     if test -f $TASKWARRIOR_DUE_STAMP_FILE
         and test (cat $TASKWARRIOR_DUE_STAMP_FILE) = $today
+        # #region agent log
+        printf '%s\n' '{"sessionId":"d172e8","runId":"pre-fix","hypothesisId":"A","location":"taskwarrior.fish:due_count::daily:hit","message":"stamp matched today via cat","data":{"today":"'$today'"},"timestamp":'(date +%s000)'}' >>$__dbg_log
+        # #endregion
         return
     end
+
+    # #region agent log
+    printf '%s\n' '{"sessionId":"d172e8","runId":"pre-fix","hypothesisId":"A,B","location":"taskwarrior.fish:due_count::daily:miss","message":"stamp miss path; will rewrite","data":{"today":"'$today'","catStatus":'$__dbg_cat_status'},"timestamp":'(date +%s000)'}' >>$__dbg_log
+    # #endregion
 
     # Stamp before counting, so days without any due task also stay quiet
     # instead of re-running `task` in every shell.
