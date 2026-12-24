@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Checks for scripts/audit-due bootstrap (task gg4): a repo without any audit
+# Checks for scripts/audit-due. Bootstrap (task gg4): a repo without any audit
 # marker must be skipped with a message, not abort the whole run, so repos
-# later in glob order still get tagged. Uses throwaway repos under mktemp
-# only; never touches ~/git (bootstrap creates real git tags).
+# later in glob order still get tagged. Scan (task 7i5): one row per repo and
+# none for an empty root. Uses throwaway repos under mktemp only; never
+# touches ~/git (bootstrap creates real git tags).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -70,5 +71,21 @@ grep -Fq "b-audited: tag $WANT_TAG already exists" "$TEST_ROOT/out2" \
     || fail "missing 'already exists' line: $(cat "$TEST_ROOT/out2")"
 [[ "$(git -C "$TEST_ROOT/repos/b-audited" tag -l 'audit/*' | wc -l)" -eq 1 ]] \
     || fail "second run created extra audit tags"
+
+# --- Scan (task 7i5): one row per repo, none for an empty root. The record
+# list reaches awk with a blank last line, which used to print as an extra
+# row: invalid JSON ("loc":,"commits":,) or a table row of only spaces ---
+mkdir "$TEST_ROOT/empty"
+make_repo ../single/c-only 'init' # alone in its own scan root
+"$AUDIT_DUE" --json "$TEST_ROOT/empty" >"$TEST_ROOT/json0"
+[[ ! -s "$TEST_ROOT/json0" ]] \
+    || fail "--json printed a row for an empty root: $(cat "$TEST_ROOT/json0")"
+"$AUDIT_DUE" --json "$TEST_ROOT/single" >"$TEST_ROOT/json1"
+jq -es 'length == 1 and .[0].repo == "c-only"' "$TEST_ROOT/json1" >/dev/null \
+    || fail "--json of one repo is not one valid row: $(cat "$TEST_ROOT/json1")"
+"$AUDIT_DUE" "$TEST_ROOT/empty" >"$TEST_ROOT/table0" 2>/dev/null
+if grep -Eq '^ +$' "$TEST_ROOT/table0"; then
+    fail "table has a blank row for an empty root"
+fi
 
 printf 'audit-due test: ok\n'

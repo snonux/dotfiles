@@ -179,6 +179,10 @@ scan_repo() {
     "$name" "$marker" "$date" "$loc" "$commits" "$due" "$lang" "$skills" "$msg"
 }
 
+# Print the records as a table, or with --json as one object per line.
+# The records end in a newline and <<< adds another, so awk always reads a
+# blank last line (for an empty root, nothing else). The NF checks drop it:
+# it has no fields, so it would print as an extra row, invalid as JSON.
 print_table() {
   local rec=$1
   if [ "$JSON" -eq 1 ]; then
@@ -189,7 +193,7 @@ print_table() {
         for(i=1;i<=n;i++){if(i>1)o=o","; o=o j(p[i])}
         return o"]"
       }
-      $1=="skip"{next}
+      NF==0 || $1=="skip"{next}
       {
         printf "{\"repo\":%s,\"marker\":%s,\"date\":%s,\"loc\":%s,\"commits\":%s,\"due\":%s,\"lang\":%s,\"skills\":%s,\"msg\":%s}\n",
           j($1),j($2),j($3),$4,$5,j($6),j($7),arr($8),j($9)
@@ -199,7 +203,7 @@ print_table() {
 
   printf '%-14s %-9s %-12s %7s %7s %-5s %-9s %s\n' \
     REPO MARKER DATE LOC COMMITS DUE LANG MSG
-  awk -F'|' '$1!="skip"' <<<"$rec" | while IFS='|' read -r n m d l c du lg sk ms; do
+  awk -F'|' 'NF && $1!="skip"' <<<"$rec" | while IFS='|' read -r n m d l c du lg sk ms; do
     if [ "$du" != "no" ] || [ "$SHOW_ALL" -eq 1 ]; then
       printf '%-14s %-9s %-12s %7s %7s %-5s %-9s %s\n' \
         "$n" "$m" "$d" "$l" "$c" "$du" "$lg" "$ms"
