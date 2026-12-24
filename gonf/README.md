@@ -1,6 +1,6 @@
 # gonf recipes
 
-gonf module for this repo. Pinned: `git.buetow.org/gonf v0.28.0` (`go.mod`), which reads and writes plan schemas up to 33. Task list: [../README.md](../README.md#tasks).
+gonf module for this repo. Pinned: `git.buetow.org/gonf v0.28.1` (`go.mod`), which reads and writes plan schemas up to 33. Task list: [../README.md](../README.md#tasks).
 
 ## Layout
 
