@@ -5,8 +5,9 @@ import (
 	. "git.buetow.org/gonf/api"
 )
 
+// OptsAercTerm keeps the task out of the home aggregate; home_term lists it.
 func (HomeTasks) OptsAercTerm() TaskOptions {
-	return TaskOptions{WhenLinux()}
+	return TaskOptions{WhenLinux(), Operational()}
 }
 
 // AercTerm installs aerc's Proton Bridge account in the web terminal.
@@ -23,7 +24,6 @@ func (HomeTasks) AercTerm() {
 			paths.Dot("aerc/accounts-term.conf"), WithMode(0o600))
 		InstallFile(DestHome(".config/aerc/protonbridge-ca-bundle.pem"),
 			paths.Dot("aerc/protonbridge-ca-bundle.pem"), WithMode(0o644))
-		EnsureDir(DestHome("bin"), WithMode(0o755))
-		InstallFile(DestHome("bin/aerc"), paths.Dot("aerc/aerc"), WithMode(0o755))
+		Script(DestHome("bin/aerc"), paths.Dot("aerc/aerc"))
 	})
 }

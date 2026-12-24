@@ -55,8 +55,11 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 
 | Task | Does | Applies to |
 |---|---|---|
-| `home` | unprivileged `home_*` configuration; excludes `home_goprecords_upload` | all |
+| `home` | every `home_*` task except `home_goprecords_upload` and those of the web terminal (`home_term`, `home_aerc_term`) | all |
+| `home_aerc` | aerc and its tunnel to the Proton Bridge in k3s | Linux, hostname earth |
+| `home_aerc_term` | aerc's Proton Bridge account in the web terminal | Linux with `/run/secrets/protonbridge/password` |
 | `home_agents` | links `commands/`, `skills/` of `~/Notes/Prompts` into `~/.cursor`, `~/.claude`, `~/.agents`, `~/.opencode`, `~/.amp`, `~/.pi` (if present); `~/.codex/prompts` | all; skipped if `~/Notes/Prompts` missing on controller |
+| `home_assistants` | installs `~/.config/assistants/config.toml` (no secret in it) | Linux, hostname earth |
 | `home_bash` | symlinks `~/.bash_profile`, `~/.bashrc` | all |
 | `home_calendar` | syncs `~/.calendar` from `~/git/conf_private/dotfiles/calendar` | all; skipped if that checkout is missing on controller |
 | `home_f3sctl` | `go install`s f3sctl (pinned release) into `~/go/bin`, installs `~/.config/f3sctl.json` and the Shelly CA; keeps `~/.f3sctl-apikey` (per-host API key, issued on pi0/pi1) and `~/.shelly_plug` at 0600 when present (never in git) | Linux, hostname earth or zen |
@@ -84,6 +87,7 @@ Guards are serializable and evaluated on the destination (gonf >= v0.19.0), so a
 | `home_sway` | syncs `~/.config/sway/config.d`, `~/.config/waybar` | Linux |
 | `home_systemd_user` | removes `home-backup` timer; on hostname earth installs `quicklog-drain` and generated `random-wallpaper` (hourly) | Linux |
 | `home_taskwarrior` | installs `~/.taskrc` (Taskwarrior 3.x) | all |
+| `home_term` | the `home_*` tasks of the web terminal container | all |
 | `home_timesamurai` | syncs `~/.config/timesamurai` | all |
 | `home_tmux` | syncs `~/.config/tmux` | all |
 | `home_tmux_rocky` | alias of `home_tmux` | all |

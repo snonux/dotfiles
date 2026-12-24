@@ -238,18 +238,14 @@ func (HomeTasks) SystemdUser() {
 	NoSystemdTimer("home-backup", WithUser)
 
 	WhenHostname("earth", func() {
-		units := SyncDir(DestHome(".config/systemd/user"), paths.Dot("systemd-user/quicklog-drain.*"))
-		quicklogDrain := InstallFile(DestHome("scripts/quicklog-drain"), paths.Dot("scripts/quicklog-drain"), WithMode(0o750))
 		// Standalone task: timer must not activate until both the thin
 		// wrapper and scripts/quicklog/drain exist, even without home_scripts.
-		// Dir first: atomicfile CreateTemp needs the parent (Pipewire pattern).
-		Dir(DestHome("scripts/quicklog"), WithMode(0o750))
-		quicklogDrainImpl := InstallFile(DestHome("scripts/quicklog/drain"), paths.Dot("scripts/quicklog/drain"), WithMode(0o750))
-		// Only the unit files fan into the reload; the quicklog-drain script
-		// is an ordering dependency of its timer, so editing it does not reload.
+		quicklogDrain := Script(DestHome("scripts/quicklog-drain"), paths.Dot("scripts/quicklog-drain"), WithMode(0o750))
+		quicklogDrainImpl := Script(DestHome("scripts/quicklog/drain"), paths.Dot("scripts/quicklog/drain"), WithMode(0o750))
 		SystemdUnits(
 			WithUserBus(),
-			FanIn(units),
+			UnitFile(paths.Dot("systemd-user/quicklog-drain.service")),
+			UnitFile(paths.Dot("systemd-user/quicklog-drain.timer")),
 			ActivateTimer("quicklog-drain", DependsOn(quicklogDrain, quicklogDrainImpl)),
 		)
 		// Generated timer (units mode 0644); shares the user-bus reload when
@@ -265,9 +261,10 @@ func (HomeTasks) SystemdUser() {
 	})
 }
 
+// OptsGoprecordsUpload keeps the task out of the home aggregate: it needs
+// conf's system_uptimed to be applied first.
 func (HomeTasks) OptsGoprecordsUpload() TaskOptions {
-	// Apply conf's system_uptimed first; the daemon is managed separately.
-	return TaskOptions{WhenLinux(), WhenHostnameIn("earth", "zen")}
+	return TaskOptions{WhenLinux(), WhenHostnameIn("earth", "zen"), Operational()}
 }
 
 // GoprecordsUpload installs the hourly uptimed upload to goprecords (earth, zen).
@@ -277,30 +274,23 @@ func (HomeTasks) OptsGoprecordsUpload() TaskOptions {
 // mega-m3-pro import (second ExecStart). Apply conf's system_uptimed first.
 // Tokens stay out of git: ~/.config/goprecords-upload-<host>/token.
 func (HomeTasks) GoprecordsUpload() {
-	EnsureDir(DestHome(".local/bin"), WithMode(0o755))
-	script := InstallFile(DestHome(".local/bin/goprecords-upload-client.sh"),
+	script := Script(DestHome(".local/bin/goprecords-upload-client.sh"),
 		paths.Dot("scripts/goprecords-upload-client.sh"), WithMode(0o750))
+	goprecordsUploadUnits("earth", "zen", script)
+	goprecordsUploadUnits("zen", "earth", script)
+}
 
-	WhenHostname("earth", func() {
-		EnsureDir(DestHome(".config/goprecords-upload-earth"), WithMode(0o700))
-		svc := InstallFile(DestHome(".config/systemd/user/goprecords-upload-earth.service"),
-			paths.Dot("systemd-user/goprecords-upload-earth.service"), WithMode(0o644))
-		tmr := InstallFile(DestHome(".config/systemd/user/goprecords-upload-earth.timer"),
-			paths.Dot("systemd-user/goprecords-upload-earth.timer"), WithMode(0o644))
-		SystemdUnits(WithUserBus(), FanIn(svc, tmr),
-			ActivateTimer("goprecords-upload-earth", DependsOn(script)))
-		NoSystemdTimer("goprecords-upload-zen", WithUser)
-	})
-
-	WhenHostname("zen", func() {
-		EnsureDir(DestHome(".config/goprecords-upload-zen"), WithMode(0o700))
-		svc := InstallFile(DestHome(".config/systemd/user/goprecords-upload-zen.service"),
-			paths.Dot("systemd-user/goprecords-upload-zen.service"), WithMode(0o644))
-		tmr := InstallFile(DestHome(".config/systemd/user/goprecords-upload-zen.timer"),
-			paths.Dot("systemd-user/goprecords-upload-zen.timer"), WithMode(0o644))
-		SystemdUnits(WithUserBus(), FanIn(svc, tmr),
-			ActivateTimer("goprecords-upload-zen", DependsOn(script)))
-		NoSystemdTimer("goprecords-upload-earth", WithUser)
+// goprecordsUploadUnits installs host's own units there and removes the ones
+// of the other laptop.
+func goprecordsUploadUnits(host, other string, script Resource) {
+	WhenHostname(host, func() {
+		name := "goprecords-upload-" + host
+		EnsureDir(DestHome(".config/"+name), WithMode(0o700))
+		SystemdUnits(WithUserBus(),
+			UnitFile(paths.Dot("systemd-user/"+name+".service")),
+			UnitFile(paths.Dot("systemd-user/"+name+".timer")),
+			ActivateTimer(name, DependsOn(script)))
+		NoSystemdTimer("goprecords-upload-"+other, WithUser)
 	})
 }
 

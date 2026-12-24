@@ -29,16 +29,13 @@ func (HomeTasks) OptsF3sctl() TaskOptions {
 //     a label to /var/db/f3sctl/apikey on both pi0 and pi1.
 //   - ~/.shelly_plug: the Shelly digest password, copied by hand (scp).
 func (HomeTasks) F3sctl() {
-	bin := DestHome("go/bin/f3sctl")
 	Command("go", List("install", "git.buetow.org/f3sctl/cmd/f3sctl@"+f3sctlVersion),
-		Unless("sh", List("-c", `"$1" version 2>/dev/null | grep -qx "f3sctl $2"`, "sh", bin, f3sctlVersion)),
+		Unless(DestHome("go/bin/f3sctl"), List("version"), ExpectStdoutLine("f3sctl "+f3sctlVersion)),
 		WithName("f3sctl-install"))
 	InstallFile(DestHome(".config/f3sctl.json"), paths.Dot("f3sctl/f3sctl.json"), WithMode(0o600))
 	EnsureDir(DestHome(".config/f3sctl"), WithMode(0o700))
 	InstallFile(DestHome(".config/f3sctl/shelly-ca.pem"), paths.Dot("f3sctl/shelly-ca.pem"), WithMode(0o644))
 	for _, secret := range List(".f3sctl-apikey", ".shelly_plug") {
-		WhenPathExists(DestHome(secret), func() {
-			EnsureFile(DestHome(secret), WithMode(0o600))
-		})
+		EnsureFile(DestHome(secret), WithMode(0o600), IfExists)
 	}
 }

@@ -22,7 +22,5 @@ func (HomeTasks) OptsFoostore() TaskOptions {
 // ~/git/foostore and the fish integration from home_fish (conf.d/foostore.fish).
 func (HomeTasks) Foostore() {
 	InstallFile(DestHome(".config/foostore.json"), paths.Dot("foostore/foostore.json"), WithMode(0o600))
-	WhenPathExists(DestHome(".master.pass"), func() {
-		EnsureFile(DestHome(".master.pass"), WithMode(0o600))
-	})
+	EnsureFile(DestHome(".master.pass"), WithMode(0o600), IfExists)
 }

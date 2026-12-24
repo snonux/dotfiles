@@ -60,7 +60,7 @@ func (HomeTasks) Syncthing() {
 	ready := syncthingReady()
 	device := Command("syncthing", List("cli", "config", "devices", "add",
 		"--device-id", f3sSyncthingID, "--name", f3sSyncthingName),
-		Unless("sh", List("-c", `syncthing cli config devices list | grep -qx "$1"`, "sh", f3sSyncthingID)),
+		Unless("syncthing", List("cli", "config", "devices", "list"), ExpectStdoutLine(f3sSyncthingID)),
 		WithName("syncthing-device-f3s"), DependsOn(ready))
 	// "addresses list" prints indexes, not values: read the device's JSON.
 	for _, addr := range syncthingHubAddresses {
@@ -85,7 +85,7 @@ var syncthingHubAddresses = List(
 func syncthingReady() Resource {
 	return Command("sh", List("-c",
 		`i=0; until syncthing cli show system >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 60 ] && exit 1; sleep 1; done`),
-		Unless("sh", List("-c", "syncthing cli show system >/dev/null 2>&1")),
+		Unless("syncthing", List("cli", "show", "system")),
 		WithName("syncthing-api-ready"))
 }
 
@@ -96,10 +96,10 @@ func syncthingFolderShare(f syncthingFolder, device Resource) {
 	linkTarget := EnsureDir(DestHome(f.target), WithMode(0o755), DependsOn(dir))
 	folder := Command("syncthing", List("cli", "config", "folders", "add",
 		"--id", f.id, "--label", f.label, "--path", "~/Syncthing/"+f.dir, "--type", "sendreceive"),
-		Unless("sh", List("-c", `syncthing cli config folders list | grep -qx "$1"`, "sh", f.id)),
+		Unless("syncthing", List("cli", "config", "folders", "list"), ExpectStdoutLine(f.id)),
 		WithName("syncthing-folder-"+f.id), DependsOn(device, dir))
 	Command("syncthing", List("cli", "config", "folders", f.id, "devices", "add", "--device-id", f3sSyncthingID),
-		Unless("sh", List("-c", `syncthing cli config folders "$1" devices list | grep -qx "$2"`, "sh", f.id, f3sSyncthingID)),
+		Unless("syncthing", List("cli", "config", "folders", f.id, "devices", "list"), ExpectStdoutLine(f3sSyncthingID)),
 		WithName("syncthing-share-"+f.id), DependsOn(folder))
 	Symlink(DestHome(f.link), f.target, DependsOn(linkTarget))
 }

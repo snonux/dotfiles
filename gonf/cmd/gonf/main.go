@@ -24,40 +24,8 @@ func registerTasks() {
 	// Alias it is active wherever home_tmux is (earth included, which a
 	// controller-side hostname guard used to hide from -list and "home").
 	Alias("home_tmux_rocky", "Legacy alias for home_tmux (rocky overrides load from tmux.conf)", "home_tmux")
-	// The home aggregate contains only unprivileged user configuration.
-	AggregateTasks("home", "Install unprivileged home configuration",
-		"home_aerc",
-		"home_agents",
-		"home_bash",
-		"home_calendar",
-		"home_cosmic",
-		"home_f3sctl",
-		"home_fish",
-		"home_fish_completions",
-		"home_foostore",
-		"home_ghostty",
-		"home_gitconfig",
-		"home_gitsyncer",
-		"home_harper",
-		"home_helix",
-		"home_hexai",
-		"home_lazygit",
-		"home_notes",
-		"home_opencode",
-		"home_pi",
-		"home_pipewire",
-		"home_quickedit",
-		"home_scripts",
-		"home_signature",
-		"home_ssh",
-		"home_sway",
-		"home_syncthing",
-		"home_systemd_user",
-		"home_taskwarrior",
-		"home_timesamurai",
-		"home_tmux",
-		"home_vale",
-	)
+	// Every home_* task joins the home aggregate unless it is Operational.
+	AggregatePrefix("home", "Install unprivileged home configuration")
 	// home_term is the web terminal container. Its shell is fish. Desktop
 	// and earth-only tasks stay on the home aggregate. home_aerc_term is
 	// the container's Proton Bridge account; home_aerc stays on earth.

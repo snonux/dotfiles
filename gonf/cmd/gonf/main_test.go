@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -99,11 +100,12 @@ func checkHomeAndUploadPlans(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The aggregate must contain every registered home task except the
-	// explicitly separate upload task, the web-terminal aggregate, and
-	// compatibility aliases.
+	// explicitly separate upload task, the web-terminal aggregate with its
+	// own aerc task, and compatibility aliases.
+	separate := api.List("home_goprecords_upload", "home_term", "home_aerc_term")
 	var members []string
 	for _, task := range api.Tasks() {
-		if strings.HasPrefix(task.Name, "home_") && task.AliasOf == "" && task.Name != "home_goprecords_upload" && task.Name != "home_term" {
+		if strings.HasPrefix(task.Name, "home_") && task.AliasOf == "" && !slices.Contains(separate, task.Name) {
 			members = append(members, task.Name)
 		}
 	}

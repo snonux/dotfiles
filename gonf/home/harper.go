@@ -11,18 +11,17 @@ const harperLSVersion = "3.4.0"
 // for harperLSVersion. The archive contains a single harper-ls binary.
 const harperLSSHA256 = "d80ca6f932ee04e9bebf41b9089cad472a64978ed45d7e01283d872346e6ed70"
 
-// harperInstall unpacks the pinned release into ~/.local/bin/harper-ls.
-// $1 is the version, $2 the sha256. $HOME is expanded by the destination
-// shell: gonf does not expand ${HOME} inside command arguments.
+// harperInstall unpacks the pinned release: $1 is the version, $2 the sha256
+// and $3 the binary to install.
 const harperInstall = `set -eu
 ver=$1
 sum=$2
+dest=$3
 arch=$(uname -m)
 if [ "$arch" != x86_64 ]; then
   printf 'harper-ls %s is published here for x86_64-unknown-linux-gnu; this host is %s\n' "$ver" "$arch" >&2
   exit 1
 fi
-dest="$HOME/.local/bin/harper-ls"
 url="https://github.com/Automattic/harper/releases/download/v${ver}/harper-ls-x86_64-unknown-linux-gnu.tar.gz"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -50,9 +49,10 @@ func (HomeTasks) OptsHarper() TaskOptions {
 // clearing it. home_helix already points languages.toml at harper-ls.
 // Markdown's file-types include txt, so both .md and .txt are checked.
 func (HomeTasks) Harper() {
+	bin := DestHome(".local/bin/harper-ls")
 	dir := EnsureDir(DestHome(".local/bin"), WithMode(0o755))
-	install := Command("sh", List("-c", harperInstall, "sh", harperLSVersion, harperLSSHA256),
-		Unless("sh", List("-c", `bin="$HOME/.local/bin/harper-ls"; "$bin" --version 2>/dev/null | grep -qx "harper-ls $1"`, "sh", harperLSVersion)),
+	install := Command("sh", List("-c", harperInstall, "sh", harperLSVersion, harperLSSHA256, bin),
+		Unless(bin, List("--version"), ExpectStdoutLine("harper-ls "+harperLSVersion)),
 		DependsOn(dir),
 		WithName("harper-ls-install"))
 	NoFile(DestHome(".cargo/bin/harper-ls"), DependsOn(install))

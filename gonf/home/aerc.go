@@ -19,20 +19,15 @@ func (HomeTasks) Aerc() {
 	InstallFile(DestHome(".config/aerc/protonbridge-ca-bundle.pem"), paths.Dot("aerc/protonbridge-ca-bundle.pem"), WithMode(0o644))
 	InstallFile(DestHome(".protonbridge"), paths.Dot("aerc/protonbridge.env"), WithMode(0o600))
 
-	EnsureDir(DestHome("bin"), WithMode(0o755))
-	InstallFile(DestHome("bin/aerc"), paths.Dot("aerc/aerc"), WithMode(0o755))
+	Script(DestHome("bin/aerc"), paths.Dot("aerc/aerc"))
 	EnsureDir(DestHome(".config/autostart"), WithMode(0o755))
 	InstallFile(DestHome(".config/autostart/Proton Mail Bridge.desktop"),
 		paths.Dot("aerc/Proton Mail Bridge.desktop"), WithMode(0o644))
 
-	EnsureDir(DestHome(".config/systemd/user"), WithMode(0o750))
-	unit := InstallFile(DestHome(".config/systemd/user/protonbridge-k3s-tunnel.service"),
-		paths.Dot("systemd-user/protonbridge-k3s-tunnel.service"), WithMode(0o644))
-	SystemdUnits(WithUserBus(), FanIn(unit),
+	SystemdUnits(WithUserBus(),
+		UnitFile(paths.Dot("systemd-user/protonbridge-k3s-tunnel.service")),
 		ActivateService("protonbridge-k3s-tunnel", WithRestart))
 
 	// Do not create a misleading empty credential file on a fresh laptop.
-	WhenPathExists(DestHome(".config/aerc/protonbridge-password"), func() {
-		EnsureFile(DestHome(".config/aerc/protonbridge-password"), WithMode(0o600))
-	})
+	EnsureFile(DestHome(".config/aerc/protonbridge-password"), WithMode(0o600), IfExists)
 }
