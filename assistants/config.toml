@@ -3,3 +3,7 @@
 # through sh -c, so foostore must be on the PATH).
 url = "https://assistants.f3s.buetow.org"
 password_cmd = "foostore read --non-interactive --field Password pass/assistants.f3s.buetow.org.txt"
+
+# Direct mode uses the key from the local Fish configuration.
+direct_model = "google/gemma-4-31b-it"
+direct_key_cmd = "/usr/local/bin/fish -c 'printf %s \"$OPENROUTER_API_KEY\"'"

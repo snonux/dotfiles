@@ -37,3 +37,12 @@ Host git-server
 HostName r0
 Port 30022
 User git
+
+# iormesh test VMs on f3 (task lb4/3f4/wg4, 2026-11-21); not in DNS or the
+# fleet hosts file yet.
+Host iom1
+HostName 10.20.0.140
+Host iom2
+HostName 10.20.0.141
+Host iom3
+HostName 10.20.0.142

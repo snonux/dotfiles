@@ -12,8 +12,10 @@ func (HomeTasks) OptsAssistants() TaskOptions {
 // Assistants installs the terminal client's connection to the f3s
 // server (Linux, earth).
 //
-// The file holds no secret: the password stays in foostore and the
-// client reads it per run through password_cmd. The directory also
+// The file holds no secret. The password stays in foostore, and the
+// OpenRouter key for direct mode (a chat goes on without the server) in
+// the local Fish configuration; the client reads them through
+// password_cmd and direct_key_cmd. The directory also
 // holds release.jks (the F-Droid release key); only config.toml is
 // managed here, never the directory as a whole.
 func (HomeTasks) Assistants() {

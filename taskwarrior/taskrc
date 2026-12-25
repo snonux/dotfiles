@@ -45,3 +45,5 @@ sync.aws.region=$GARAGE_REGION
 sync.aws.bucket=$GARAGE_BUCKET
 sync.aws.access_key_id=$GARAGE_ACCESS_KEY_ID
 sync.aws.secret_access_key=$GARAGE_SECRET_ACCESS_KEY
+uda.missing.type=string
+uda.missing.label=Missing
