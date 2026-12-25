@@ -139,6 +139,9 @@ LLM-assisted edits leave mistakes that a pure style pass misses. While rewriting
 - Leaked tooling text such as "(line 215)", "From notes: ...", `&lt;nil&gt;`, or a stray `*`
 - Part-number cross-references in series posts ("Part 5" vs "Part 6")
 - Lines corrupted by a bad paste (a word split by many spaces)
+- Snippets and recipes that were never run as printed. Run every one of them, including the cleanup commands and multi-step recipes (e.g. a PID that means something else inside a container), and compare the real output with the post
+- "Available since version X" claims. Check the changelog or test the old version in a container (Bash features, `kubectl` flags, kernel features)
+- Slides, screenshots and captions that repeat a mistake which was fixed in the text
 - Sections that contradict each other after several edit rounds. Don't guess which one is right; ask the author.
 
 ### 9. Retrospective Audits of All Posts
