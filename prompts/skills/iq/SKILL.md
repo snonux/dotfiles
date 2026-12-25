@@ -1,6 +1,6 @@
 ---
 name: iq
-description: "Consult or maintain the user's IQ knowledge database: personal routines and habits, family, household, Bulgarian property, fitness, mind, career and salary research, site reliability engineering knowledge distilled from five SRE books (SLOs and error budgets, alerting, on-call, incidents and postmortems, toil, releases, system design under load, SRE organization), purchase decisions (next laptop, local AI hardware), the workstation earth (printer, yt-dlp, Kobo ebooks), or f3s homelab infrastructure (hosts, the OpenBSD router, LAN/DHCP, WireGuard, storage, k3s and hosted services). Use when user-specific context from IQ is relevant, when the user asks an SRE practice question or what the SRE books say, or when the user names IQ/f3s; do not load for unrelated generic questions."
+description: "Consult or maintain the user's IQ knowledge database: personal routines and habits, family, household, Bulgarian property, fitness, mind, career and salary research, site reliability engineering knowledge distilled from five SRE books (SLOs and error budgets, alerting, on-call, incidents and postmortems, toil, releases, system design under load, SRE organization), philosophy and the practice of living distilled from 51 books (Stoicism, Buddhism and Zen, meditation and mindfulness, happiness, minimalism, work and meaning, habits, attention, rest and sleep; one leaf per concern such as anger, anxiety, grief, difficult people, starting to meditate, building a habit), purchase decisions (next laptop, local AI hardware), the workstation earth (printer, yt-dlp, Kobo ebooks), or f3s homelab infrastructure (hosts, the OpenBSD router, LAN/DHCP, WireGuard, storage, k3s and hosted services). Use when user-specific context from IQ is relevant, when the user asks an SRE practice question or what the SRE books say, when the user asks what Stoicism, Buddhism or the books on meditation, habits, rest and living well say about a concern, or when the user names IQ/f3s; do not load for unrelated generic questions."
 ---
 
 # IQ knowledge database
@@ -15,6 +15,13 @@ For site reliability engineering questions, use `topics/sre.md` → one of its
 finders (glossary for a term, concern for a problem, area for a subject, books
 for a chapter) → one leaf. It holds what five books say, not the state of the
 homelab; follow a leaf's "Sources" only when the leaf lacks the detail.
+For philosophy and practice-of-living questions (Stoicism, Buddhism,
+meditation, habits, attention, rest, sleep, happiness, work and meaning), use
+`topics/mind.md` → `mind/philosophy.md` → one of its finders (concern for a
+problem, glossary for a term or a named exercise, area for a subject) → one
+leaf. It holds what the books say, not the user's own routines: a question
+about what he does goes to System and Fitness, a request for advice to the
+books.
 Files under an area's `history/` are dated receipts and closed logs: open them
 only for how something was done, not for the current state.
 Read additional files only when the task needs them; stop when the relevant
