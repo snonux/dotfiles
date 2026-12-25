@@ -1,4 +1,4 @@
-theme = "monokai"
+theme = "modus_vivendi_deuteranopia"
 
 [editor]
 bufferline = "always"
