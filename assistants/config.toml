@@ -1,7 +1,10 @@
-# The terminal client's connection to the f3s server. The password
+# The terminal client's connection to the f3s servers. The password
 # stays in foostore; the client asks it per run (password_cmd runs
-# through sh -c, so foostore must be on the PATH).
-url = "https://assistants.f3s.buetow.org"
+# through sh -c, so foostore must be on the PATH). The VM server is
+# the primary; the f3s cluster is the secondary. Both share the one
+# app password, so password_cmd names the f3s entry for either.
+url = "https://assistants-vm.f3s.buetow.org"
+secondary_url = "https://assistants.f3s.buetow.org"
 password_cmd = "foostore read --non-interactive --field Password pass/assistants.f3s.buetow.org.txt"
 
 # Direct mode uses the key from the local Fish configuration.
